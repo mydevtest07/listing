@@ -1,0 +1,90 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  Accessibility,
+  Activity,
+  ArrowUpDown,
+  Baby,
+  BedDouble,
+  Bone,
+  Brain,
+  Building2,
+  Car,
+  ClipboardList,
+  Coffee,
+  Cross,
+  Droplet,
+  Ear,
+  Eye,
+  FlaskConical,
+  Flower2,
+  HeartPulse,
+  Pill,
+  Scan,
+  Scissors,
+  Shield,
+  Sparkles,
+  Stethoscope,
+  Truck,
+  Wifi,
+  Wrench,
+  Zap,
+} from "lucide-react";
+
+export const HOSPITAL_ICONS: Record<string, LucideIcon> = {
+  heart: HeartPulse,
+  brain: Brain,
+  bone: Bone,
+  flower: Flower2,
+  baby: Baby,
+  sparkles: Sparkles,
+  ear: Ear,
+  eye: Eye,
+  droplet: Droplet,
+  shield: Shield,
+  activity: Activity,
+  stethoscope: Stethoscope,
+  siren: Cross,
+  truck: Truck,
+  pill: Pill,
+  scan: Scan,
+  flask: FlaskConical,
+  clipboard: ClipboardList,
+  person: Accessibility,
+  car: Car,
+  scissors: Scissors,
+  arrow: ArrowUpDown,
+  accessibility: Accessibility,
+  bed: BedDouble,
+  wifi: Wifi,
+  coffee: Coffee,
+  building: Building2,
+  wrench: Wrench,
+  zap: Zap,
+};
+
+export const DEPARTMENT_TONES: Record<string, string> = {
+  heart: "bg-[#fde8ee] text-[#d9486f]",
+  brain: "bg-[#eee6fb] text-[#7c4dcc]",
+  bone: "bg-[#e6eefc] text-[#3b6fd4]",
+  flower: "bg-[#fde8f1] text-[#c44d7a]",
+  baby: "bg-[#e6f7f6] text-primary",
+  sparkles: "bg-[#fff1e4] text-[#d97706]",
+  ear: "bg-[#e8f3ff] text-[#3b82c4]",
+  eye: "bg-[#e8f4fb] text-[#2b7cad]",
+  droplet: "bg-[#e8f3fb] text-[#2f7aa8]",
+  shield: "bg-[#fde8ee] text-[#d9486f]",
+  activity: "bg-[#e9f8ef] text-[#2f9d62]",
+  stethoscope: "bg-[#e6f7f6] text-primary",
+  clipboard: "bg-[#fff4e5] text-[#d97706]",
+  scissors: "bg-[#f3e8fb] text-[#8b5cf6]",
+  flask: "bg-[#e8f3fb] text-[#2f7cad]",
+  scan: "bg-[#e6f7f6] text-primary",
+};
+
+export function getHospitalIcon(name?: string): LucideIcon {
+  return HOSPITAL_ICONS[name ?? ""] ?? Cross;
+}
+
+export function getDepartmentTone(icon?: string): string {
+  return DEPARTMENT_TONES[icon ?? ""] ?? "bg-primary/10 text-primary";
+}
