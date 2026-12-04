@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import {
   Award,
   Briefcase,
@@ -66,6 +65,7 @@ export default function HospitalDoctorProfileModal({
                 alt={doctor.name}
                 width={320}
                 height={320}
+                unoptimized
                 className="aspect-square w-full object-cover"
               />
             ) : (
@@ -92,13 +92,17 @@ export default function HospitalDoctorProfileModal({
           </ul>
 
           <div className="mt-5 space-y-2">
-            <Link
-              href="/login"
-              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-primary text-sm font-semibold text-white hover:bg-primary-hover"
-            >
-              <CalendarDays className="size-4" strokeWidth={1.8} />
-              Book Appointment
-            </Link>
+            {doctor.appointmentUrl ? (
+              <a
+                href={doctor.appointmentUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-primary text-sm font-semibold text-white hover:bg-primary-hover"
+              >
+                <CalendarDays className="size-4" strokeWidth={1.8} />
+                Book Appointment
+              </a>
+            ) : null}
             {callHref ? (
               <a
                 href={callHref}
@@ -106,6 +110,16 @@ export default function HospitalDoctorProfileModal({
               >
                 <Phone className="size-4" strokeWidth={1.8} />
                 Call Doctor
+              </a>
+            ) : null}
+            {doctor.profileUrl ? (
+              <a
+                href={doctor.profileUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex h-11 w-full items-center justify-center rounded-[10px] border border-secondary/15 text-sm font-semibold text-secondary hover:bg-secondary/5"
+              >
+                View Doctor Profile
               </a>
             ) : null}
           </div>

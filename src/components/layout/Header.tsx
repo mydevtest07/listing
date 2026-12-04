@@ -1,22 +1,42 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useId, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { MapPin, Menu, PlusSquare, User, X } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ChevronDown, LayoutGrid, LogOut, MapPin, Menu, User, X } from "lucide-react";
+import LoginDialog from "@/src/components/auth/LoginDialog";
+import ListingSearchBar from "@/src/components/listings/ListingSearchBar";
+import {
+  clearDemoUserMobile,
+  getDemoUserMobile,
+} from "@/src/lib/demo-auth";
 
 const LOGO_SRC = "/assets/global/svg/infind-logo.svg";
 
 const NAV_LINKS = [
   { href: "/categories", label: "Categories" },
-  { href: "/bookings", label: "Bookings" },
   { href: "/become-a-partner", label: "Become a Partner" },
-  { href: "/about-us", label: "About Us" },
 ] as const;
 
 export default function Header() {
+  const router = useRouter();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
+  const [pendingDestination, setPendingDestination] = useState<string | null>(null);
+  const [loggedInMobile, setLoggedInMobile] = useState<string | null>(null);
   const menuId = useId();
+
+  useEffect(() => {
+    const syncSession = () => setLoggedInMobile(getDemoUserMobile());
+    syncSession();
+    window.addEventListener("iinfind:auth-change", syncSession);
+    window.addEventListener("storage", syncSession);
+    return () => {
+      window.removeEventListener("iinfind:auth-change", syncSession);
+      window.removeEventListener("storage", syncSession);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isMenuOpen) {
@@ -48,22 +68,66 @@ export default function Header() {
 
   const closeMenu = () => setIsMenuOpen(false);
 
+  const handleAuthClick = () => {
+    closeMenu();
+    if (loggedInMobile) {
+      clearDemoUserMobile();
+      setLoggedInMobile(null);
+    } else {
+      setPendingDestination(null);
+      setIsLoginOpen(true);
+    }
+  };
+
+  const handleFreeListingClick = () => {
+    closeMenu();
+    if (loggedInMobile) {
+      router.push("/add-listing");
+      return;
+    }
+    setPendingDestination("/add-listing");
+    setIsLoginOpen(true);
+  };
+
   return (
-    <header className="relative z-50 w-full bg-header font-sans">
-      <div className="mx-auto flex h-[73px] w-full max-w-[1440px] items-center justify-between px-5 sm:px-6 md:px-8 lg:px-10 xl:px-12">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <Logo onNavigate={closeMenu} />
-          <LocationDetect className="hidden md:inline-flex" />
+    <>
+    <header className="relative z-50 w-full border-b border-secondary/8 bg-header font-sans">
+      <div className="mx-auto flex w-full max-w-[full] flex-col gap-3 px-5 py-3 sm:px-6 md:px-8 lg:h-[72px] lg:flex-row lg:items-center lg:gap-5 lg:py-0 xl:gap-6 xl:px-5">
+        <div className="flex min-w-0 items-center justify-between gap-3 lg:contents">
+          <div className="flex min-w-0 items-center gap-4 lg:gap-5">
+            <Logo onNavigate={closeMenu} />
+            <LocationDetect className="hidden sm:inline-flex" />
+          </div>
+          <button
+            type="button"
+            className="inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] text-secondary transition-colors duration-200 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:hidden"
+            aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+            aria-expanded={isMenuOpen}
+            aria-controls={menuId}
+            onClick={() => setIsMenuOpen((open) => !open)}
+          >
+            {isMenuOpen ? (
+              <X className="size-6" strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <Menu className="size-6" strokeWidth={2} aria-hidden="true" />
+            )}
+          </button>
         </div>
 
-        <div className="hidden items-center lg:flex lg:gap-6 xl:gap-10">
+        <div className="min-w-0 flex-1">
+          <Suspense fallback={<div className="h-11 w-full rounded-full bg-[#f3f6f5]" />}>
+            <HeaderSearch />
+          </Suspense>
+        </div>
+
+        <div className="hidden shrink-0 items-center gap-4 lg:flex xl:gap-4">
           <nav aria-label="Primary">
-            <ul className="flex items-center lg:gap-5 xl:gap-8">
+            <ul className="flex items-center gap-3 xl:gap-3">
               {NAV_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="whitespace-nowrap text-[15px] font-medium text-secondary transition-colors duration-200 hover:text-primary"
+                    className="whitespace-nowrap text-sm font-medium text-secondary transition-colors duration-200 hover:text-primary"
                   >
                     {item.label}
                   </Link>
@@ -72,34 +136,29 @@ export default function Header() {
             </ul>
           </nav>
 
-          <div className="flex items-center gap-3">
-            <CtaLink href="/free-listing" variant="primary" icon={<PlusSquare className="size-5 shrink-0" strokeWidth={1.8} />}>
-              Free Listing
-            </CtaLink>
-            <CtaLink href="/login" variant="secondary" icon={<User className="size-5 shrink-0" strokeWidth={1.7} />}>
-              Login/Sign Up
-            </CtaLink>
+          <div className="flex items-center gap-2.5">
+            <CtaButton
+              variant="outline"
+              onClick={handleFreeListingClick}
+              icon={<LayoutGrid className="size-4 shrink-0" strokeWidth={1.8} />}
+            >
+              Free listing
+            </CtaButton>
+            <CtaButton
+              variant="dark"
+              onClick={handleAuthClick}
+              icon={loggedInMobile
+                ? <LogOut className="size-4 shrink-0" strokeWidth={1.8} />
+                : <User className="size-4 shrink-0" strokeWidth={1.8} />}
+            >
+              {loggedInMobile ? "Logout" : "Login"}
+            </CtaButton>
           </div>
         </div>
-
-        <button
-          type="button"
-          className="inline-flex size-11 items-center justify-center rounded-[10px] text-secondary transition-colors duration-200 hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:hidden"
-          aria-label={isMenuOpen ? "Close menu" : "Open menu"}
-          aria-expanded={isMenuOpen}
-          aria-controls={menuId}
-          onClick={() => setIsMenuOpen((open) => !open)}
-        >
-          {isMenuOpen ? (
-            <X className="size-6" strokeWidth={2} aria-hidden="true" />
-          ) : (
-            <Menu className="size-6" strokeWidth={2} aria-hidden="true" />
-          )}
-        </button>
       </div>
 
       {isMenuOpen ? (
-        <div className="fixed inset-0 top-[88px] z-40 lg:hidden">
+        <div className="fixed inset-0 top-[132px] z-40 lg:hidden">
           <button
             type="button"
             aria-label="Close menu"
@@ -132,30 +191,41 @@ export default function Header() {
               </ul>
 
               <div className="flex flex-col gap-3 pt-6">
-                <CtaLink
-                  href="/free-listing"
-                  variant="primary"
+                <CtaButton
+                  variant="outline"
                   fullWidth
-                  onClick={closeMenu}
-                  icon={<PlusSquare className="size-5 shrink-0" strokeWidth={1.8} />}
+                  onClick={handleFreeListingClick}
+                  icon={<LayoutGrid className="size-4 shrink-0" strokeWidth={1.8} />}
                 >
-                  Free Listing
-                </CtaLink>
-                <CtaLink
-                  href="/login"
-                  variant="secondary"
+                  Free listing
+                </CtaButton>
+                <CtaButton
+                  variant="dark"
                   fullWidth
-                  onClick={closeMenu}
-                  icon={<User className="size-5 shrink-0" strokeWidth={1.7} />}
+                  onClick={handleAuthClick}
+                  icon={loggedInMobile
+                    ? <LogOut className="size-4 shrink-0" strokeWidth={1.8} />
+                    : <User className="size-4 shrink-0" strokeWidth={1.8} />}
                 >
-                  Login/Sign Up
-                </CtaLink>
+                  {loggedInMobile ? "Logout" : "Login"}
+                </CtaButton>
               </div>
             </nav>
           </div>
         </div>
       ) : null}
     </header>
+    <LoginDialog
+      open={isLoginOpen}
+      onClose={() => setIsLoginOpen(false)}
+      onAuthenticated={(mobile) => {
+        setLoggedInMobile(mobile);
+        setIsLoginOpen(false);
+        if (pendingDestination) router.push(pendingDestination);
+        setPendingDestination(null);
+      }}
+    />
+    </>
   );
 }
 
@@ -175,7 +245,7 @@ function Logo({ onNavigate }: { onNavigate: () => void }) {
           <span className="text-secondary">find</span>
         </span>
       ) : (
-        <span className="inline-flex h-10 w-[118px] items-center md:h-[46px] md:w-[136px]">
+        <span className="inline-flex h-9 w-[108px] items-center lg:h-10 lg:w-[120px]">
           <Image
             src={LOGO_SRC}
             alt="Iinfind"
@@ -192,38 +262,42 @@ function Logo({ onNavigate }: { onNavigate: () => void }) {
   );
 }
 
-type CtaLinkProps = {
-  href: string;
-  variant: "primary" | "secondary";
+type CtaButtonProps = {
+  variant: "outline" | "dark";
   children: ReactNode;
-  icon: ReactNode;
+  icon?: ReactNode;
   fullWidth?: boolean;
   onClick?: () => void;
 };
 
-function CtaLink({ href, variant, children, icon, fullWidth, onClick }: CtaLinkProps) {
+function CtaButton({
+  variant,
+  children,
+  icon,
+  fullWidth,
+  onClick,
+}: CtaButtonProps) {
   const baseClassName =
-    "inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-4 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-header xl:px-4";
-
+    "inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-[8px] px-3.5 text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-header";
   const variantClassName =
-    variant === "primary"
-      ? "bg-primary text-white hover:bg-primary-hover hover:shadow-[0_6px_16px_rgba(11,172,161,0.28)]"
-      : "border border-primary bg-transparent text-primary hover:bg-primary/10";
+    variant === "outline"
+      ? "border border-[#d5dfdd] bg-white text-secondary hover:border-secondary/25"
+      : "bg-secondary text-white hover:bg-[#042e2b]";
 
   return (
-    <Link
-      href={href}
+    <button
+      type="button"
       onClick={onClick}
       className={`${baseClassName} ${variantClassName} ${fullWidth ? "w-full" : ""}`}
     >
-      <span aria-hidden="true">{icon}</span>
+      {icon ? <span aria-hidden="true">{icon}</span> : null}
       {children}
-    </Link>
+    </button>
   );
 }
 
 function LocationDetect({ className = "" }: { className?: string }) {
-  const [label, setLabel] = useState("Location Auto-detect");
+  const [label, setLabel] = useState("Chandigarh");
 
   const detect = () => {
     if (!navigator.geolocation) {
@@ -241,10 +315,30 @@ function LocationDetect({ className = "" }: { className?: string }) {
     <button
       type="button"
       onClick={detect}
-      className={`h-10 items-center gap-2 rounded-[10px] border border-secondary/15 bg-white px-3 text-[13px] font-medium text-secondary/80 transition-colors hover:border-primary/40 hover:text-primary ${className}`}
+      className={`items-center gap-2 text-left ${className}`}
     >
-      <MapPin className="size-4 shrink-0 text-primary" strokeWidth={1.8} aria-hidden="true" />
-      <span className="truncate">{label}</span>
+      <MapPin className="size-[18px] shrink-0 text-primary" strokeWidth={1.8} aria-hidden="true" />
+      <span className="min-w-0">
+        <span className="block text-[11px] leading-none text-secondary/45">Your location</span>
+        <span className="mt-0.5 flex items-center gap-0.5 text-sm font-semibold leading-none text-secondary">
+          <span className="truncate">{label}</span>
+          <ChevronDown className="size-3.5 shrink-0 text-secondary/70" aria-hidden="true" />
+        </span>
+      </span>
     </button>
+  );
+}
+
+function HeaderSearch() {
+  const searchParams = useSearchParams();
+
+  return (
+    <ListingSearchBar
+      variant="header"
+      action="/categories"
+      defaultQuery={searchParams.get("q") ?? ""}
+      defaultLocation={searchParams.get("location") ?? ""}
+      queryPlaceholder="What are you looking for?"
+    />
   );
 }

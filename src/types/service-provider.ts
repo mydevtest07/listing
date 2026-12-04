@@ -1,4 +1,9 @@
-import type { Listing, ListingRatingBucket, ListingReview } from "@/src/types/catalog";
+import type {
+  Listing,
+  ListingPlan,
+  ListingRatingBucket,
+  ListingReview,
+} from "@/src/types/catalog";
 
 export type ServiceNamedItem = {
   id: string;
@@ -31,6 +36,7 @@ export type ResolvedServiceProvider = Listing & {
   email?: string;
   website?: string;
   whatsapp?: string;
+  alternatePhone?: string;
   locality?: string;
   pincode?: string;
   establishedYear?: string;
@@ -44,6 +50,7 @@ export type ResolvedServiceProvider = Listing & {
   serviceCategories: { id: string; name: string; items: ServiceNamedItem[] }[];
   benefits: ServiceNamedItem[];
   pricing: ServicePrice[];
+  plans: ListingPlan[];
   weeklyTimings: { day: string; hours: string }[];
   warranty?: string;
   paymentMethods: string[];

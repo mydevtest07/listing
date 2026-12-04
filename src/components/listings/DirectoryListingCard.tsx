@@ -2,12 +2,14 @@ import Image from "next/image";
 import Link from "next/link";
 import VerifiedBadge from "@/src/components/catalog/VerifiedBadge";
 import StarRating from "@/src/components/listings/StarRating";
+import { listingDeityLabel } from "@/src/data/listing-filters";
 import { getListingHref } from "@/src/lib/catalog";
 import type { Listing } from "@/src/types/catalog";
 
 export default function DirectoryListingCard({ listing }: { listing: Listing }) {
   const detailsHref = getListingHref(listing);
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(listing.address)}`;
+  const deityLabel = listing.subcategorySlug === "temples" ? listingDeityLabel(listing) : undefined;
 
   return (
     <article className="group grid gap-4 rounded-[14px] border border-secondary/12 bg-white p-4 transition-shadow duration-200 hover:shadow-[0_10px_24px_rgba(6,60,56,0.10)] sm:grid-cols-[120px_minmax(0,1fr)] lg:grid-cols-[132px_minmax(0,1.3fr)_minmax(140px,0.7fr)_150px] lg:items-center">
@@ -53,14 +55,16 @@ export default function DirectoryListingCard({ listing }: { listing: Listing }) 
                       ? "Company"
                       : "Individual Professional")}
           </p>
-        ) : listing.categoryLabel ? (
-          <p className="mt-1 text-sm font-medium text-[#e8893a]">{listing.categoryLabel}</p>
+        ) : deityLabel || listing.categoryLabel ? (
+          <p className="mt-1 text-sm font-medium text-[#e8893a]">
+            {deityLabel ?? listing.categoryLabel}
+          </p>
         ) : null}
         
-        <p className="mt-2 flex items-start gap-1.5 text-sm text-secondary/65">
+        {listing.address ? <p className="mt-2 flex items-start gap-1.5 text-sm text-secondary/65">
           <PinIcon />
           <span>{listing.address}</span>
-        </p>
+        </p> : null}
         {listing.rating != null ? (
           <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-secondary">
             {listing.rating.toFixed(1)}
@@ -72,9 +76,7 @@ export default function DirectoryListingCard({ listing }: { listing: Listing }) 
         ) : null}
         {listing.tags && listing.tags.length > 0 ? (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
-            {[...new Set(listing.tags)]
-              .slice(0, listing.providerType ? 3 : undefined)
-              .map((tag, index) => (
+            {[...new Set(listing.tags)].slice(0, 3).map((tag, index) => (
               <span
                 key={`${listing.id}-tag-${index}-${tag}`}
                 className="rounded-full bg-primary/8 px-2.5 py-1 text-[11px] font-medium text-primary"
@@ -82,11 +84,6 @@ export default function DirectoryListingCard({ listing }: { listing: Listing }) 
                 {tag}
               </span>
             ))}
-            {listing.providerType && [...new Set(listing.tags)].length > 3 ? (
-              <span className="text-[11px] font-semibold text-primary">
-                +{[...new Set(listing.tags)].length - 3} more
-              </span>
-            ) : null}
           </div>
         ) : null}
       </div>
@@ -140,7 +137,7 @@ export default function DirectoryListingCard({ listing }: { listing: Listing }) 
       )}
 
       <div className="flex flex-col gap-2 border-t border-secondary/10 pt-3 lg:border-t-0 lg:border-l lg:pl-4 lg:pt-0">
-        <a
+        {listing.address ? <a
           href={mapsHref}
           target="_blank"
           rel="noreferrer"
@@ -155,8 +152,8 @@ export default function DirectoryListingCard({ listing }: { listing: Listing }) 
             aria-hidden="true"
           />
           Directions
-        </a>
-        <a
+        </a> : null}
+        {listing.phone ? <a
           href={`tel:${listing.phone}`}
           className="inline-flex h-9 items-center justify-center gap-2 rounded-[8px] border border-primary bg-white text-sm font-medium text-primary hover:bg-primary/8"
         >
@@ -169,7 +166,7 @@ export default function DirectoryListingCard({ listing }: { listing: Listing }) 
             aria-hidden="true"
           />
           Call
-        </a>
+        </a> : null}
         <Link
           href={detailsHref}
           className="inline-flex h-11 items-center justify-center rounded-[8px] bg-primary text-sm font-semibold text-white hover:bg-primary-hover"

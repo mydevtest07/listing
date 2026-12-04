@@ -57,14 +57,14 @@ export default function Hero({
           ) : null}
         </div>
 
-        <div className="relative z-10 mx-auto -mt-8 w-full max-w-[920px] sm:-mt-9">
+        {/* <div className="relative z-10 mx-auto -mt-8 w-full max-w-[920px] sm:-mt-9">
           <ListingSearchBar
             action="/categories"
             defaultQuery={defaultQuery}
             defaultLocation={defaultLocation}
           />
           {showPopularTags ? <HeroPopularTags /> : null}
-        </div>
+        </div> */}
       </div>
     </section>
   );

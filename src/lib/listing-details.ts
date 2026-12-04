@@ -128,6 +128,7 @@ const PLACE_LABELS: Record<string, { category: string; visitHeading: string; typ
 export function resolveListingDetails(listing: Listing): ResolvedListingDetail {
   const extra = LISTING_DETAILS[listing.slug] ?? {};
   const publishedOnly = Boolean(extra.usePublishedDataOnly);
+  const savedGurudwara = listing.id.startsWith("api-") && listing.subcategorySlug === "gurudwaras";
   const place = PLACE_LABELS[listing.subcategorySlug] ?? PLACE_LABELS.temples;
   const filterConfig = getListingFilterConfig(listing.subcategorySlug);
   const deityLabel =
@@ -137,27 +138,35 @@ export function resolveListingDetails(listing: Listing): ResolvedListingDetail {
     TEMPLE_TYPE_OPTIONS.find((option) => option.id === listing.templeType)?.label ??
     listing.categoryLabel ??
     place.category;
+  const gallery = listing.id.startsWith("api-")
+    ? listing.gallery?.length
+      ? listing.gallery
+      : listing.imageSrc
+        ? [listing.imageSrc]
+        : []
+    : extra.gallery ??
+      (listing.gallery?.length
+        ? listing.gallery
+        : publishedOnly
+          ? listing.imageSrc
+            ? [listing.imageSrc]
+            : []
+          : buildGallery(listing.imageSrc));
 
   return {
     ...listing,
-    gallery:
-      extra.gallery ??
-      (publishedOnly
-        ? listing.imageSrc
-          ? [listing.imageSrc]
-          : []
-        : buildGallery(listing.imageSrc)),
-    email: extra.email ?? listing.email ?? (publishedOnly ? "" : `${listing.slug.split("-")[0]}@${listing.subcategorySlug}.iinfind.com`),
-    website: extra.website ?? listing.website ?? (publishedOnly ? "" : "www.iinfind.com"),
-    donateUrl: extra.donateUrl ?? listing.donateUrl ?? `/donate/${listing.slug}`,
-    about: extra.about ?? {
-      founded: publishedOnly ? undefined : `A trusted ${typeLabel.toLowerCase()} in ${listing.city}`,
+    gallery,
+    email: extra.email ?? listing.email ?? (publishedOnly || savedGurudwara ? "" : `${listing.slug.split("-")[0]}@${listing.subcategorySlug}.iinfind.com`),
+    website: extra.website ?? listing.website ?? (publishedOnly || savedGurudwara ? "" : "www.iinfind.com"),
+    donateUrl: extra.donateUrl ?? listing.donateUrl ?? (publishedOnly || savedGurudwara ? "" : `/donate/${listing.slug}`),
+    about: extra.about ?? listing.about ?? {
+      founded: publishedOnly || savedGurudwara ? undefined : `A trusted ${typeLabel.toLowerCase()} in ${listing.city}`,
       sections: [
         {
           heading: `Visit ${listing.name}`,
           body: listing.description,
         },
-        ...(publishedOnly
+        ...(publishedOnly || savedGurudwara
           ? []
           : [
               {
@@ -167,17 +176,19 @@ export function resolveListingDetails(listing: Listing): ResolvedListingDetail {
             ]),
       ],
     },
-    quickInfo: extra.quickInfo ?? [
+    quickInfo: extra.quickInfo ?? (listing.quickInfo?.length
+      ? listing.quickInfo
+      : [
       { label: "Category", value: place.category },
       ...(listing.deity ? [{ label: "Deity", value: deityLabel }] : []),
       { label: "Managed By", value: listing.verified ? "Registered Trust" : "Local Committee" },
       { label: place.typeLabel, value: typeLabel },
       { label: "City", value: listing.city },
       ...(listing.distanceKm != null ? [{ label: "Distance", value: `${listing.distanceKm} km away` }] : []),
-    ],
-    reviews: extra.reviews ?? (publishedOnly ? [] : defaultReviews(listing)),
-    ratingBreakdown: publishedOnly
-      ? []
+    ]),
+    reviews: extra.reviews ?? (publishedOnly || savedGurudwara ? listing.reviews ?? [] : defaultReviews(listing)),
+    ratingBreakdown: publishedOnly || savedGurudwara
+      ? listing.ratingBreakdown ?? []
       : extraRatingBreakdown(listing.reviewCount ?? 0),
   };
 }

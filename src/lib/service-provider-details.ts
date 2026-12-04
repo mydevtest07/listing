@@ -4,7 +4,6 @@ import type {
   ResolvedServiceProvider,
   ServiceFaq,
   ServiceNamedItem,
-  ServicePrice,
 } from "@/src/types/service-provider";
 
 const GALLERY = [
@@ -259,6 +258,24 @@ const SERVICE_CATALOG: ServiceNamedItem[] = [
   { id: "emergency", name: "Emergency Plumbing", icon: "activity", description: "Urgent leak and burst-pipe support" },
   { id: "electrical", name: "Electrical Work", icon: "scan", description: "Minor electrical and home repair support" },
   { id: "home", name: "Home Repair", icon: "wrench", description: "General home maintenance jobs" },
+];
+
+const INTERNET_TELECOM_CATALOG: ServiceNamedItem[] = [
+  { id: "broadband", name: "Broadband", icon: "wifi" },
+  { id: "fiber", name: "Fiber Internet", icon: "activity" },
+  { id: "mobile-network", name: "Mobile Network", icon: "phone" },
+  { id: "5g", name: "5G", icon: "activity" },
+  { id: "4g", name: "4G", icon: "activity" },
+  { id: "new-sim", name: "New SIM", icon: "phone" },
+  { id: "sim-replacement", name: "SIM Replacement", icon: "phone" },
+  { id: "sim-porting", name: "SIM Porting", icon: "phone" },
+  { id: "recharge", name: "Recharge", icon: "zap" },
+  { id: "wifi-installation", name: "Wi-Fi Installation", icon: "wifi" },
+  { id: "router-setup", name: "Router Setup", icon: "activity" },
+  { id: "dth-installation", name: "DTH Installation", icon: "building" },
+  { id: "dth-recharge", name: "DTH Recharge", icon: "zap" },
+  { id: "lan-installation", name: "LAN Installation", icon: "activity" },
+  { id: "network-maintenance", name: "Network Maintenance", icon: "wrench" },
 ];
 
 const RELATED_SERVICES: RelatedServiceLink[] = [
@@ -1106,6 +1123,10 @@ function educationBenefits(): ServiceNamedItem[] {
 }
 
 function catalogFor(listing: Listing): ServiceNamedItem[] {
+  if (listing.subcategorySlug === "internet-telecom-services") {
+    return INTERNET_TELECOM_CATALOG;
+  }
+
   if (listing.subcategorySlug === "electrician") {
     return ELECTRICAL_CATALOG;
   }
@@ -1142,6 +1163,10 @@ function catalogFor(listing: Listing): ServiceNamedItem[] {
 }
 
 function tradeLabel(listing: Listing) {
+  if (listing.subcategorySlug === "internet-telecom-services") {
+    return "internet and telecom";
+  }
+
   if (listing.subcategorySlug === "electrician") {
     return "electrical";
   }
@@ -1224,6 +1249,20 @@ function tradeLabel(listing: Listing) {
 }
 
 function relatedServicesFor(listing: Listing): RelatedServiceLink[] {
+  if (listing.subcategorySlug === "internet-telecom-services") {
+    return [
+      { name: "Electricians", href: "/categories/local-services/electrician" },
+      { name: "Plumbers", href: "/categories/local-services/plumber" },
+      { name: "Carpenters", href: "/categories/local-services/carpenters" },
+      { name: "Home Appliance Repair", href: "/categories/local-services/home-appliance" },
+      { name: "Pest Control", href: "/categories/local-services/pest-control" },
+      {
+        name: "Internet & Telecom Services",
+        href: "/categories/local-services/internet-telecom-services",
+      },
+    ];
+  }
+
   if (listing.subcategorySlug === "electrician") {
     return [
       { name: "Plumbers", href: "/categories/local-services/plumber" },
@@ -1364,6 +1403,18 @@ function emergencyCopy(listing: Listing) {
 }
 
 function galleryFor(listing: Listing, extraGallery?: string[]) {
+  if (listing.id.startsWith("api-")) {
+    return listing.gallery?.length
+      ? listing.gallery
+      : listing.imageSrc
+        ? [listing.imageSrc]
+        : [];
+  }
+
+  if (listing.gallery?.length) {
+    return listing.gallery;
+  }
+
   if (extraGallery?.length) {
     return extraGallery;
   }
@@ -1430,9 +1481,11 @@ function galleryFor(listing: Listing, extraGallery?: string[]) {
   return listing.imageSrc ? [listing.imageSrc, ...images.filter((src) => src !== listing.imageSrc)] : images;
 }
 
-function servicesFromTags(listing: Listing): ServiceNamedItem[] {
+function servicesFromTags(listing: Listing, includeFallbacks = true): ServiceNamedItem[] {
   const catalog = catalogFor(listing);
-  const tags = listing.tags ?? [];
+  const tags = (listing.tags ?? []).filter(
+    (tag) => tag !== "Featured" && tag !== "Verified Business",
+  );
   const matched = catalog.filter((item) => tags.includes(item.name));
   if (matched.length > 0) {
     return matched;
@@ -1446,7 +1499,7 @@ function servicesFromTags(listing: Listing): ServiceNamedItem[] {
     }));
   }
 
-  return catalog.slice(0, 6);
+  return includeFallbacks ? catalog.slice(0, 6) : [];
 }
 
 function gymCategoriesFromServices(services: ServiceNamedItem[]) {
@@ -2008,10 +2061,11 @@ function defaultPetrolAreas(listing: Listing) {
 }
 
 export function resolveServiceProviderDetails(listing: Listing): ResolvedServiceProvider {
-  const extra = PROVIDER_EXTRAS[listing.slug] ?? {};
+  const databaseGym = listing.subcategorySlug === "gym" && listing.id.startsWith("api-");
+  const extra: ProviderExtra = databaseGym ? {} : PROVIDER_EXTRAS[listing.slug] ?? {};
   const providerType = listing.providerType ?? "individual";
   const offeredServices = (
-    extra.offeredServices ?? servicesFromTags(listing)
+    extra.offeredServices ?? servicesFromTags(listing, !databaseGym)
   ).filter((item) => item.name !== "Highway Petrol Pumps");
   const emergencyService = extra.emergencyService ?? listing.is24x7;
   const emergency = emergencyCopy(listing);
@@ -2037,27 +2091,34 @@ export function resolveServiceProviderDetails(listing: Listing): ResolvedService
     tagline: extra.tagline ?? listing.description,
     fullDescription:
       extra.fullDescription ??
-      (listing.subcategorySlug === "petrol-pumps"
+      (databaseGym
+        ? listing.description
+        : listing.subcategorySlug === "internet-telecom-services"
+        ? listing.description
+        : listing.subcategorySlug === "petrol-pumps"
         ? `${listing.name} is a ${listing.categoryLabel ?? "fuel"} petrol pump in ${listing.city}. Find fuels, facilities, timings and contact details on this directory listing.`
         : `${listing.name} is a trusted ${
             providerType === "company" ? `${trade} company` : `${trade} professional`
           } in Chandigarh offering reliable local service.`),
-    email: extra.email,
-    website: extra.website,
-    whatsapp: extra.whatsapp ?? listing.phone,
-    locality: extra.locality ?? extractLocality(listing.address),
-    pincode: extra.pincode,
-    establishedYear: extra.establishedYear,
+    email: extra.email ?? listing.email,
+    website: extra.website ?? listing.website,
+    whatsapp: extra.whatsapp ?? listing.whatsapp ?? listing.phone,
+    alternatePhone: listing.alternatePhone,
+    locality: extra.locality ?? listing.locality ?? (databaseGym ? undefined : extractLocality(listing.address)),
+    pincode: extra.pincode ?? listing.pincode,
+    establishedYear: extra.establishedYear ?? listing.establishedYear,
     teamSize: extra.teamSize,
     experience: extra.experience,
     jobsCompleted: extra.jobsCompleted,
-    serviceArea: extra.serviceArea ?? petrolAreas?.area ?? "Chandigarh & Nearby",
-    serviceAreas: extra.serviceAreas ?? petrolAreas?.areas ?? ["Nearby Areas"],
+    serviceArea: extra.serviceArea ?? petrolAreas?.area ?? (databaseGym ? "" : "Chandigarh & Nearby"),
+    serviceAreas: extra.serviceAreas ?? petrolAreas?.areas ?? (databaseGym ? [] : ["Nearby Areas"]),
     languages: extra.languages,
     offeredServices,
     serviceCategories,
     benefits:
-      extra.benefits ??
+      databaseGym
+        ? []
+        : extra.benefits ??
       (listing.subcategorySlug === "hire-cab"
         ? cabBenefits()
         : listing.subcategorySlug === "event-organizers"
@@ -2076,21 +2137,32 @@ export function resolveServiceProviderDetails(listing: Listing): ResolvedService
           ? companyBenefits()
           : individualBenefits()),
     pricing: extra.pricing ?? [],
-    weeklyTimings: extra.weeklyTimings ?? listing.weeklyTimings ?? (listing.is24x7 ? ALWAYS_OPEN : WEEKLY_TIMINGS),
+    plans: listing.plans ?? [],
+    weeklyTimings: extra.weeklyTimings ?? listing.weeklyTimings ?? (databaseGym ? [] : listing.is24x7 ? ALWAYS_OPEN : WEEKLY_TIMINGS),
     warranty: extra.warranty,
-    paymentMethods:
-      extra.paymentMethods ??
-      (paymentFromTags.length > 0 ? paymentFromTags : ["Cash", "UPI"]),
-    emergencyService: listing.subcategorySlug === "petrol-pumps" ? false : emergencyService,
+    paymentMethods: databaseGym
+      ? []
+      : extra.paymentMethods ??
+        (paymentFromTags.length > 0 ? paymentFromTags : ["Cash", "UPI"]),
+    emergencyService: databaseGym
+      ? false
+      : listing.subcategorySlug === "petrol-pumps" ||
+      listing.subcategorySlug === "internet-telecom-services"
+        ? false
+        : emergencyService,
     emergencyTitle: extra.emergencyTitle ?? emergency.title,
     emergencyItems: extra.emergencyItems ?? emergency.items,
-    hidePublicAddress:
-      extra.hidePublicAddress ??
-      (listing.subcategorySlug === "petrol-pumps" ? false : providerType === "individual"),
-    reviews: extra.reviews ?? listing.reviews ?? defaultReviews(listing),
-    ratingBreakdown: listing.ratingBreakdown ?? ratingBreakdown(listing),
-    faqs: extra.faqs ?? defaultFaqs(listing.name, listing, emergencyService),
-    relatedServices: extra.relatedServices ?? relatedServicesFor(listing),
+    hidePublicAddress: databaseGym
+      ? false
+      : extra.hidePublicAddress ??
+      (listing.subcategorySlug === "petrol-pumps" ||
+      listing.subcategorySlug === "internet-telecom-services"
+        ? false
+        : providerType === "individual"),
+    reviews: databaseGym ? listing.reviews ?? [] : extra.reviews ?? listing.reviews ?? defaultReviews(listing),
+    ratingBreakdown: databaseGym ? listing.ratingBreakdown ?? [] : listing.ratingBreakdown ?? ratingBreakdown(listing),
+    faqs: databaseGym ? [] : extra.faqs ?? defaultFaqs(listing.name, listing, emergencyService),
+    relatedServices: databaseGym ? [] : extra.relatedServices ?? relatedServicesFor(listing),
   };
 }
 

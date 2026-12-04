@@ -11,6 +11,7 @@ export default function ServiceProviderSidebar({
 }: {
   provider: ResolvedServiceProvider;
 }) {
+  const databaseGym = provider.subcategorySlug === "gym" && provider.id.startsWith("api-");
   const mapsQuery = provider.hidePublicAddress
     ? `${provider.serviceArea}, ${provider.city}`
     : provider.address;
@@ -28,11 +29,21 @@ export default function ServiceProviderSidebar({
           >
             {provider.name}
           </ContactInfoRow>
-          <ContactInfoRow icon={<Phone className="size-4" strokeWidth={1.8} />} label="Phone">
+          {provider.phone ? <ContactInfoRow icon={<Phone className="size-4" strokeWidth={1.8} />} label="Phone">
             <a href={`tel:${provider.phone}`} className="hover:text-primary">
               {provider.phone}
             </a>
-          </ContactInfoRow>
+          </ContactInfoRow> : null}
+          {provider.alternatePhone ? (
+            <ContactInfoRow
+              icon={<Phone className="size-4" strokeWidth={1.8} />}
+              label="Alternate Phone"
+            >
+              <a href={`tel:${provider.alternatePhone}`} className="hover:text-primary">
+                {provider.alternatePhone}
+              </a>
+            </ContactInfoRow>
+          ) : null}
           {whatsapp ? (
             <ContactInfoRow icon={<WhatsAppIcon className="size-4" />} label="WhatsApp">
               <a href={whatsappHref(whatsapp)} target="_blank" rel="noreferrer" className="hover:text-primary">
@@ -59,7 +70,7 @@ export default function ServiceProviderSidebar({
               </a>
             </ContactInfoRow>
           ) : null}
-          <ContactInfoRow
+          {provider.address ? <ContactInfoRow
             icon={<MapPin className="size-4" strokeWidth={1.8} />}
             label={provider.hidePublicAddress ? "Service Area" : "Address"}
           >
@@ -71,9 +82,10 @@ export default function ServiceProviderSidebar({
             {!provider.hidePublicAddress && provider.pincode ? (
               <p>{provider.city} - {provider.pincode}</p>
             ) : null}
-          </ContactInfoRow>
+          </ContactInfoRow> : null}
         </ul>
         <div className="mt-5 grid grid-cols-2 gap-2">
+          {provider.phone ? <>
           <a
             href={`tel:${provider.phone}`}
             className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] bg-primary text-sm font-semibold text-white hover:bg-primary-hover"
@@ -89,13 +101,36 @@ export default function ServiceProviderSidebar({
             <WhatsAppIcon className="size-4" />
             WhatsApp
           </a>
+          </> : null}
+          {provider.email ? (
+            <a
+              href={`mailto:${provider.email}`}
+              className="inline-flex h-11 items-center justify-center rounded-[10px] border border-primary text-sm font-semibold text-primary hover:bg-primary/10"
+            >
+              Email
+            </a>
+          ) : null}
+          {provider.website ? (
+            <a
+              href={
+                provider.website.startsWith("http")
+                  ? provider.website
+                  : `https://${provider.website}`
+              }
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-11 items-center justify-center rounded-[10px] border border-primary text-sm font-semibold text-primary hover:bg-primary/10"
+            >
+              Visit Website
+            </a>
+          ) : null}
         </div>
       </section>
 
-      {provider.weeklyTimings.length > 0 ? (
+      {provider.weeklyTimings.length > 0 || (databaseGym && provider.timing) ? (
         <section className="rounded-[16px] border border-secondary/10 bg-white p-5 shadow-[0_8px_24px_rgba(6,60,56,0.08)]">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-bold text-secondary">Working Hours</h2>
+            <h2 className="text-lg font-bold text-secondary">{databaseGym ? "Opening Hours" : "Working Hours"}</h2>
             {provider.isOpen ? (
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1f8a4c]">
                 <span className="size-1.5 rounded-full bg-[#1f8a4c]" />
@@ -103,14 +138,18 @@ export default function ServiceProviderSidebar({
               </span>
             ) : null}
           </div>
-          <ul className="mt-4 space-y-2">
-            {provider.weeklyTimings.map((item) => (
-              <li key={item.day} className="flex items-center justify-between gap-3 text-sm">
-                <span className="font-medium text-secondary">{item.day}</span>
-                <span className="text-secondary/65">{item.hours}</span>
-              </li>
-            ))}
-          </ul>
+          {provider.weeklyTimings.length > 0 ? (
+            <ul className="mt-4 space-y-2">
+              {provider.weeklyTimings.map((item) => (
+                <li key={item.day} className="flex items-center justify-between gap-3 text-sm">
+                  <span className="font-medium text-secondary">{item.day}</span>
+                  <span className="text-secondary/65">{item.hours}</span>
+                </li>
+              ))}
+            </ul>
+          ) : provider.timing ? (
+            <p className="mt-4 text-sm text-secondary/65">{provider.timing}</p>
+          ) : null}
         </section>
       ) : null}
 
@@ -146,7 +185,7 @@ export default function ServiceProviderSidebar({
         </section>
       ) : null}
 
-      <section className="rounded-[16px] border border-secondary/10 bg-white p-5 shadow-[0_8px_24px_rgba(6,60,56,0.08)]">
+      {!databaseGym ? <section className="rounded-[16px] border border-secondary/10 bg-white p-5 shadow-[0_8px_24px_rgba(6,60,56,0.08)]">
         <h2 className="text-lg font-bold text-secondary">
           {provider.subcategorySlug === "electrician" ? "Need Electrical Support?" : "Need Help?"}
         </h2>
@@ -166,7 +205,7 @@ export default function ServiceProviderSidebar({
           <Image src="/assets/global/svg/directions.svg" alt="" width={16} height={16} unoptimized aria-hidden="true" />
           Get Directions
         </a>
-      </section>
+      </section> : null}
     </aside>
   );
 }

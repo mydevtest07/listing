@@ -1,44 +1,16 @@
 import type { LucideIcon } from "lucide-react";
 import {
   AirVent,
-  CalendarCheck,
-  Clock3,
-  Dumbbell,
-  Flower2,
   Lock,
-  Music2,
-  PersonStanding,
   RefreshCcw,
   ShowerHead,
   SquareParking,
-  TimerReset,
-  UserRound,
-  Users,
   Waves,
-  Weight,
 } from "lucide-react";
 import type { ServiceNamedItem } from "@/src/types/service-provider";
 
 type GymFeatureSectionsProps = {
-  gymTypes: ServiceNamedItem[];
   amenities: ServiceNamedItem[];
-  availableToday?: boolean;
-  is24x7?: boolean;
-  hasAdvanceBooking?: boolean;
-};
-
-const GYM_TYPE_ICONS: Record<string, LucideIcon> = {
-  gym: Dumbbell,
-  fitness: PersonStanding,
-  crossfit: Weight,
-  yoga: Flower2,
-  zumba: Music2,
-  pt: UserRound,
-  group: Users,
-  cardio: PersonStanding,
-  strength: Dumbbell,
-  home: PersonStanding,
-  "weight-loss": TimerReset,
 };
 
 const AMENITY_ICONS: Record<string, LucideIcon> = {
@@ -48,12 +20,6 @@ const AMENITY_ICONS: Record<string, LucideIcon> = {
   shower: ShowerHead,
   steam: Waves,
   "24x7": RefreshCcw,
-};
-
-const AVAILABILITY_ICONS: Record<string, LucideIcon> = {
-  today: Clock3,
-  booking: CalendarCheck,
-  always: RefreshCcw,
 };
 
 function FeatureCard({
@@ -85,64 +51,14 @@ function FeatureCard({
 }
 
 export default function GymFeatureSections({
-  gymTypes,
   amenities,
-  availableToday,
-  is24x7,
-  hasAdvanceBooking = true,
 }: GymFeatureSectionsProps) {
-  const availability = [
-    availableToday
-      ? {
-          id: "today",
-          title: "Available Today",
-          subtitle: "Walk-ins welcome",
-          icon: AVAILABILITY_ICONS.today,
-        }
-      : null,
-    hasAdvanceBooking
-      ? {
-          id: "booking",
-          title: "Advance Booking",
-          subtitle: "Book your slot",
-          icon: AVAILABILITY_ICONS.booking,
-        }
-      : null,
-    is24x7
-      ? {
-          id: "always",
-          title: "24x7 Service",
-          subtitle: "Open all days",
-          icon: AVAILABILITY_ICONS.always,
-        }
-      : null,
-  ].filter((item): item is { id: string; title: string; subtitle: string; icon: LucideIcon } => Boolean(item));
-
-  if (gymTypes.length === 0 && amenities.length === 0 && availability.length === 0) {
+  if (amenities.length === 0) {
     return null;
   }
 
   return (
     <div className="mt-12 space-y-10">
-      {gymTypes.length > 0 ? (
-        <section id="services" className="scroll-mt-16">
-          <h2 className="text-2xl font-bold text-secondary">Gym Type</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {gymTypes.map((item) => {
-              const Icon = GYM_TYPE_ICONS[item.id] ?? Dumbbell;
-              return (
-                <FeatureCard
-                  key={item.id}
-                  icon={Icon}
-                  title={item.name}
-                  subtitle={item.description}
-                />
-              );
-            })}
-          </div>
-        </section>
-      ) : null}
-
       {amenities.length > 0 ? (
         <section>
           <h2 className="text-2xl font-bold text-secondary">Amenities</h2>
@@ -162,21 +78,6 @@ export default function GymFeatureSections({
         </section>
       ) : null}
 
-      {availability.length > 0 ? (
-        <section>
-          <h2 className="text-2xl font-bold text-secondary">Availability</h2>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {availability.map((item) => (
-              <FeatureCard
-                key={item.id}
-                icon={item.icon}
-                title={item.title}
-                subtitle={item.subtitle}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
     </div>
   );
 }

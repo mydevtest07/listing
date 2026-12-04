@@ -1,6 +1,13 @@
 import type { Category, Listing } from "@/src/types/catalog";
 import { getPetrolPumpFilterOverrides } from "@/src/data/petrol-pump-filters";
 import { getProfessionalFilterOverrides } from "@/src/data/professional-services";
+import {
+  INTERNET_TELECOM_BUSINESS_OPTIONS,
+  INTERNET_TELECOM_CATEGORY_OPTIONS,
+  INTERNET_TELECOM_CONNECTION_OPTIONS,
+  INTERNET_TELECOM_PROVIDER_OPTIONS,
+  INTERNET_TELECOM_SERVICE_OPTIONS,
+} from "@/src/data/internet-telecom-listings";
 
 export const LISTING_PAGE_SIZE = 10;
 export const CATEGORY_DIRECTORY_PAGE_SIZE = 9;
@@ -33,6 +40,8 @@ export type ListingFilterConfig = {
   typeSearchPlaceholder?: string;
   allTypeLabel?: string;
   typeFirst?: boolean;
+  typePreview?: number;
+  secondaryPreview?: number;
   secondaryTitle?: string;
   secondaryOptions?: ListingFilterOption[];
   secondaryParam: string;
@@ -45,20 +54,78 @@ export type ListingFilterOverrides = Partial<ListingFilterConfig>;
 
 export const TEMPLE_TYPE_OPTIONS: ListingFilterOption[] = [
   { id: "hindu-temple", label: "Hindu Temple" },
-  { id: "iskcon", label: "ISKCON" },
-  { id: "shiva-temple", label: "Shiva Temple" },
-  { id: "hanuman-temple", label: "Hanuman Temple" },
-  { id: "devi-temple", label: "Devi Temple" },
+  { id: "jain-temple", label: "Jain Temple" },
+  { id: "buddhist-temple", label: "Buddhist Temple" },
+  { id: "iskcon-temple", label: "ISKCON Temple" },
+  { id: "swaminarayan-temple", label: "Swaminarayan Temple" },
+  { id: "ancient-heritage-temple", label: "Ancient / Heritage Temple" },
+  { id: "cave-temple", label: "Cave Temple" },
+  { id: "hill-temple", label: "Hill Temple" },
+  { id: "temple-complex", label: "Temple Complex" },
+  { id: "community-temple", label: "Community Temple" },
+  { id: "pilgrimage-temple", label: "Pilgrimage Temple" },
 ];
 
 export const DEITY_OPTIONS: ListingFilterOption[] = [
   { id: "shiva", label: "Shiva" },
+  { id: "vishnu", label: "Vishnu" },
   { id: "krishna", label: "Krishna" },
-  { id: "hanuman", label: "Hanuman" },
   { id: "rama", label: "Rama" },
-  { id: "ganesha", label: "Ganesha" },
+  { id: "hanuman", label: "Hanuman" },
   { id: "devi", label: "Devi" },
+  { id: "kali", label: "Kali" },
+  { id: "ganesha", label: "Ganesha" },
+  { id: "lakshmi", label: "Lakshmi" },
+  { id: "saraswati", label: "Saraswati" },
+  { id: "radha-krishna", label: "Radha-Krishna" },
+  { id: "sita-rama", label: "Sita-Rama" },
 ];
+
+/** Match a stored temple type or deity value to a filter id (slug or label). */
+export function matchFilterOptionIds(options: ListingFilterOption[], value: unknown): string[] {
+  const raw = Array.isArray(value) ? value : value == null || value === "" ? [] : [value];
+  const ids: string[] = [];
+
+  for (const item of raw) {
+    if (typeof item !== "string") {
+      continue;
+    }
+
+    const trimmed = item.trim();
+    const match = options.find(
+      (option) => option.id === trimmed || option.label.toLowerCase() === trimmed.toLowerCase(),
+    );
+
+    if (match && !ids.includes(match.id)) {
+      ids.push(match.id);
+    }
+  }
+
+  return ids;
+}
+
+export function listingTypeIds(
+  listing: Pick<Listing, "templeType" | "templeTypes" | "providerType">,
+): string[] {
+  return [listing.templeType, listing.providerType, ...(listing.templeTypes ?? [])].filter(
+    (value): value is string => Boolean(value),
+  );
+}
+
+export function listingDeityIds(listing: Pick<Listing, "deity" | "deities">): string[] {
+  return [listing.deity, ...(listing.deities ?? [])].filter((value): value is string => Boolean(value));
+}
+
+/** Labels for the deities saved on a listing, in filter order. */
+export function listingDeityLabel(
+  listing: Pick<Listing, "deity" | "deities">,
+): string | undefined {
+  const labels = [...new Set(listingDeityIds(listing))].slice(0, 3).map(
+    (id) => DEITY_OPTIONS.find((option) => option.id === id)?.label ?? id,
+  );
+
+  return labels.length ? labels.join(", ") : undefined;
+}
 
 export const RATING_OPTIONS = [
   { id: "4.5", value: 4.5, label: "4.5 & above", stars: 5 },
@@ -68,6 +135,7 @@ export const RATING_OPTIONS = [
 ] as const;
 
 export const SORT_OPTIONS = [
+  { id: "recent", label: "Recently Added" },
   { id: "popular", label: "Most Relevant" },
   { id: "az", label: "A - Z" },
   { id: "rating", label: "Highest Rated" },
@@ -183,16 +251,66 @@ const CATEGORY_FILTERS: Record<string, ListingFilterOverrides> = {
 };
 
 const SUBCATEGORY_FILTERS: Record<string, ListingFilterOverrides> = {
+  "internet-telecom-services": {
+    typeTitle: "Category",
+    typeFirst: true,
+    typeSearchPlaceholder: "Search category...",
+    allTypeLabel: "All Categories",
+    locationSearchPlaceholder: "Area / Locality",
+    types: INTERNET_TELECOM_CATEGORY_OPTIONS.map((option) => ({ ...option })),
+    secondaryTitle: "Provider",
+    secondaryParam: "deity",
+    secondaryOptions: INTERNET_TELECOM_PROVIDER_OPTIONS.map((option) => ({ ...option })),
+    extraGroups: [
+      {
+        title: "Service Type",
+        param: "service",
+        preview: 7,
+        options: INTERNET_TELECOM_SERVICE_OPTIONS.map((label) => ({ id: label, label })),
+      },
+      {
+        title: "Connection Type",
+        param: "service",
+        options: INTERNET_TELECOM_CONNECTION_OPTIONS.map((label) => ({ id: label, label })),
+      },
+      {
+        title: "Business Type",
+        param: "service",
+        preview: 5,
+        options: INTERNET_TELECOM_BUSINESS_OPTIONS.map((label) => ({ id: label, label })),
+      },
+      {
+        title: "Availability",
+        param: "availability",
+        placement: "afterRating",
+        options: [
+          { id: "open-now", label: "Open Now" },
+          { id: "24x7", label: "24/7 Service" },
+          { id: "home-service", label: "Home Service" },
+          { id: "on-site-service", label: "On-Site Service" },
+        ],
+      },
+      {
+        title: "Verified",
+        param: "extra",
+        placement: "afterRating",
+        options: [{ id: "verified", label: "Verified Listings Only" }],
+      },
+    ],
+  },
   temples: {
     typeTitle: "Temple Type",
     types: TEMPLE_TYPE_OPTIONS,
+    typePreview: TEMPLE_TYPE_OPTIONS.length,
     secondaryTitle: "Deity",
     secondaryOptions: DEITY_OPTIONS,
+    secondaryPreview: DEITY_OPTIONS.length,
   },
   gurudwaras: {
     typeTitle: "Gurudwara Type",
     types: [
-      { id: "historic", label: "Historic" },
+      { id: "historic", label: "Historical Gurudwara" },
+      { id: "sahib", label: "Sahib / Gurdwara Sahib" },
       { id: "singh-sabha", label: "Singh Sabha" },
       { id: "local", label: "Local Gurudwara" },
       { id: "takht", label: "Takht" },
@@ -1257,8 +1375,7 @@ function listingMatchesCategoryType(
   typeId: string,
   category?: Category,
 ) {
-  const typeValue = listing.templeType ?? listing.providerType;
-  if (typeValue === typeId || listing.subcategorySlug === typeId) {
+  if (listingTypeIds(listing).includes(typeId) || listing.subcategorySlug === typeId) {
     return true;
   }
 
@@ -1286,6 +1403,14 @@ function countExtraOption(param: string, id: string, listings: Listing[]) {
 
     if (param === "availability" && id === "24x7") {
       return Boolean(listing.is24x7 || listing.timing?.toLowerCase().includes("24"));
+    }
+
+    if (param === "availability" && id === "home-service") {
+      return Boolean(listing.tags?.includes("Home Service"));
+    }
+
+    if (param === "availability" && id === "on-site-service") {
+      return Boolean(listing.tags?.includes("On-Site Service"));
     }
 
     if (param === "availability" && id === "advance-booking") {

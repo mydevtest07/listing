@@ -1,14 +1,141 @@
+import { cache } from "react";
 import { CATEGORIES, LISTINGS, POPULAR_SERVICES } from "@/src/data/catalog";
-import { LISTING_PAGE_SIZE } from "@/src/data/listing-filters";
+import { LISTING_PAGE_SIZE, listingDeityIds, listingTypeIds } from "@/src/data/listing-filters";
 import { matchesSearchTokens } from "@/src/lib/listing-query";
+import {
+  fetchCategories,
+  fetchInactiveSubcategorySlugs,
+  type ApiCategory,
+  type ApiSubcategory,
+} from "@/src/services/categories";
+import { fetchApprovedListingsFromApi } from "@/src/services/listings";
 import type {
   Category,
+  CategoryIconName,
   Listing,
   ListingQuery,
   ListingQueryResult,
   PopularService,
   Subcategory,
 } from "@/src/types/catalog";
+
+const CATEGORY_ACCENTS = [
+  "#0baca1",
+  "#e07a3d",
+  "#7c3aed",
+  "#dc2626",
+  "#2563eb",
+  "#16a34a",
+  "#d97706",
+  "#c026d3",
+];
+
+const bundledSubcategories = new Map<string, Subcategory>();
+for (const category of CATEGORIES) {
+  for (const subcategory of category.subcategories) {
+    bundledSubcategories.set(subcategory.slug, subcategory);
+    for (const child of subcategory.children ?? []) {
+      bundledSubcategories.set(child.slug, child);
+    }
+  }
+}
+
+const knownCategoryIcons = new Set<string>([
+  ...CATEGORIES.flatMap((category) => [
+    ...category.subcategories.map((subcategory) => subcategory.icon),
+    ...category.subcategories.flatMap((subcategory) =>
+      (subcategory.children ?? []).map((child) => child.icon),
+    ),
+  ]),
+  "more",
+  "all",
+]);
+
+function isCategoryIconName(value: string | null | undefined): value is CategoryIconName {
+  return value !== null && value !== undefined && knownCategoryIcons.has(value);
+}
+
+function mapApiSubcategory(item: ApiSubcategory, index: number, parentSlug?: string): Subcategory {
+  const bundled = bundledSubcategories.get(item.slug);
+
+  return {
+    id: String(item.id),
+    slug: item.slug,
+    name: item.name,
+    description: item.description ?? undefined,
+    icon: isCategoryIconName(item.icon) ? item.icon : bundled?.icon ?? "more",
+    accent: bundled?.accent ?? CATEGORY_ACCENTS[index % CATEGORY_ACCENTS.length],
+    sortOrder: item.sort_order,
+    listingCount: item.listings_count,
+    bannerSrc: bundled?.bannerSrc,
+    landingPreview: bundled?.landingPreview,
+    landingOrder: bundled?.landingOrder,
+    parentSlug,
+    ...(item.children?.length
+      ? { children: item.children.map((child, childIndex) => mapApiSubcategory(child, childIndex, item.slug)) }
+      : {}),
+  };
+}
+
+function mapApiCategory(item: ApiCategory, index: number): Category {
+  const subcategories = item.subcategories.map((subcategory, subcategoryIndex) =>
+    mapApiSubcategory(subcategory, subcategoryIndex),
+  );
+  const icon = isCategoryIconName(item.icon) ? item.icon : subcategories[0]?.icon ?? "more";
+
+  return {
+    id: String(item.id),
+    slug: item.slug,
+    name: item.name,
+    description: item.description ?? "",
+    icon,
+    accent: subcategories[0]?.accent ?? CATEGORY_ACCENTS[index % CATEGORY_ACCENTS.length],
+    imageSrc: item.image ?? undefined,
+    status: item.status === true || item.status === "active",
+    sortOrder: item.sort_order,
+    listingCount: item.listings_count,
+    subcategories,
+  };
+}
+
+/** Inactive admin subcategory slugs. Empty when the API is unavailable. */
+const loadInactiveSubcategorySlugs = cache(async (): Promise<Set<string>> => {
+  try {
+    const slugs = await fetchInactiveSubcategorySlugs();
+    return new Set(
+      slugs
+        .map((slug) => slug.trim().toLowerCase())
+        .filter(Boolean),
+    );
+  } catch {
+    return new Set();
+  }
+});
+
+function isInactiveSubcategory(slug: string, inactive: Set<string>) {
+  return inactive.has(slug.toLowerCase());
+}
+
+/** Drop inactive subcategories (and their nested children) from the public catalog. */
+function applySubcategoryVisibility(categories: Category[], inactive: Set<string>): Category[] {
+  if (inactive.size === 0) {
+    return categories;
+  }
+
+  return categories
+    .map((category) => ({
+      ...category,
+      subcategories: category.subcategories
+        .filter((subcategory) => !isInactiveSubcategory(subcategory.slug, inactive))
+        .map((subcategory) => ({
+          ...subcategory,
+          children: subcategory.children?.filter(
+            (child) => !isInactiveSubcategory(child.slug, inactive),
+          ),
+        })),
+    }))
+    .filter((category) => category.subcategories.length > 0);
+}
 
 export function getCategoryHref(categorySlug: string) {
   return `/categories/${categorySlug}`;
@@ -73,11 +200,21 @@ export function findSubcategoryInCategory(
 }
 
 export async function getCategories(): Promise<Category[]> {
-  return CATEGORIES;
+  try {
+    const categories = (await fetchCategories()).map(mapApiCategory);
+    return applySubcategoryVisibility(categories, await loadInactiveSubcategorySlugs());
+  } catch (error) {
+    console.error(
+      "Unable to load categories from the API; using the bundled catalog.",
+      error instanceof Error ? error.message : error,
+    );
+    return applySubcategoryVisibility(CATEGORIES, await loadInactiveSubcategorySlugs());
+  }
 }
 
 export async function getCategoryBySlug(slug: string): Promise<Category | null> {
-  return CATEGORIES.find((category) => category.slug === slug) ?? null;
+  const categories = await getCategories();
+  return categories.find((category) => category.slug === slug) ?? null;
 }
 
 export async function getSubcategory(
@@ -98,11 +235,44 @@ export async function getSubcategory(
   return { category, subcategory: match.subcategory, parent: match.parent };
 }
 
+function listingKey(listing: Pick<Listing, "categorySlug" | "subcategorySlug" | "slug">) {
+  return `${listing.categorySlug}/${listing.subcategorySlug}/${listing.slug}`;
+}
+
+/**
+ * Public listings: approved rows from Laravel API, merged with existing static
+ * catalog data (API wins on slug conflicts). Falls back to static-only if API is down.
+ */
+async function loadAllListings(): Promise<Listing[]> {
+  const inactive = await loadInactiveSubcategorySlugs();
+  const isVisible = (listing: Listing) =>
+    !isInactiveSubcategory(listing.subcategorySlug, inactive) &&
+    (listing.subcategorySlug !== "gym" || listing.id.startsWith("api-"));
+  const activeCategorySlugs = new Set((await getCategories()).map((category) => category.slug));
+
+  try {
+    const apiListings = await fetchApprovedListingsFromApi();
+    const apiKeys = new Set(apiListings.map(listingKey));
+    const staticRemainder = LISTINGS.filter(
+      (listing) =>
+        activeCategorySlugs.has(listing.categorySlug) &&
+        !apiKeys.has(listingKey(listing)),
+    );
+    return [...apiListings, ...staticRemainder].filter(isVisible);
+  } catch {
+    return LISTINGS.filter(
+      (listing) => activeCategorySlugs.has(listing.categorySlug) && isVisible(listing),
+    );
+  }
+}
+
 export async function getListings(filters: {
   categorySlug?: string;
   subcategorySlug?: string;
 } = {}): Promise<Listing[]> {
-  return LISTINGS.filter((listing) => {
+  const all = await loadAllListings();
+
+  return all.filter((listing) => {
     if (filters.categorySlug && listing.categorySlug !== filters.categorySlug) {
       return false;
     }
@@ -123,8 +293,10 @@ export async function getListingBySlug(
   subcategorySlug: string,
   listingSlug: string,
 ): Promise<Listing | null> {
+  const all = await loadAllListings();
+
   return (
-    LISTINGS.find(
+    all.find(
       (listing) =>
         listing.categorySlug === categorySlug &&
         listing.subcategorySlug === subcategorySlug &&
@@ -139,8 +311,9 @@ export async function queryListings(
   const page = query.page && query.page > 0 ? query.page : 1;
   const search = query.q?.trim();
   const location = query.location?.trim();
+  const source = await loadAllListings();
 
-  let items = LISTINGS.filter((listing) => {
+  let items = source.filter((listing) => {
     if (query.categorySlug && listing.categorySlug !== query.categorySlug) {
       return false;
     }
@@ -150,12 +323,31 @@ export async function queryListings(
     }
 
     if (search) {
+      const category = CATEGORIES.find((item) => item.slug === listing.categorySlug);
+      const subcategory = category?.subcategories.find(
+        (item) => item.slug === listing.subcategorySlug,
+      );
+      const childSubcategory = category?.subcategories
+        .flatMap((item) =>
+          item.children?.map((child) => ({ child, parent: item })) ?? [],
+        )
+        .find(({ child }) => child.slug === listing.subcategorySlug);
       const haystack = [
         listing.name,
+        listing.slug,
         listing.description,
         listing.address,
         listing.city,
+        category?.name ?? "",
+        subcategory?.name ?? "",
+        childSubcategory?.child.name ?? "",
+        childSubcategory?.parent.name ?? "",
         listing.categoryLabel ?? "",
+        listing.providerName ?? "",
+        listing.serviceType ?? "",
+        listing.businessType ?? "",
+        listing.locality ?? "",
+        listing.connectionTypes?.join(" ") ?? "",
         listing.subcategorySlug,
         listing.tags?.join(" ") ?? "",
         listing.searchKeywords?.join(" ") ?? "",
@@ -167,7 +359,14 @@ export async function queryListings(
     }
 
     if (location) {
-      const locationHaystack = [listing.address, listing.city, listing.name].join(" ");
+      const locationHaystack = [
+        listing.address,
+        listing.city,
+        listing.district ?? "",
+        listing.state ?? "",
+        listing.locality ?? "",
+        listing.pincode ?? "",
+      ].join(" ");
       if (!matchesSearchTokens(locationHaystack, location)) {
         return false;
       }
@@ -187,7 +386,7 @@ export async function queryListings(
     }
 
     if (query.deities && query.deities.length > 0) {
-      if (!listing.deity || !query.deities.includes(listing.deity)) {
+      if (!listingDeityIds(listing).some((deity) => query.deities?.includes(deity))) {
         return false;
       }
     }
@@ -209,6 +408,20 @@ export async function queryListings(
     }
 
     if (query.availability?.includes("24x7") && !listing.is24x7 && !listing.timing?.toLowerCase().includes("24")) {
+      return false;
+    }
+
+    if (
+      query.availability?.includes("home-service") &&
+      !listing.tags?.includes("Home Service")
+    ) {
+      return false;
+    }
+
+    if (
+      query.availability?.includes("on-site-service") &&
+      !listing.tags?.includes("On-Site Service")
+    ) {
       return false;
     }
 
@@ -308,8 +521,16 @@ export async function queryListings(
     return true;
   });
 
-  const sort = query.sort ?? "az";
+  const sort = query.sort ?? "recent";
   items = [...items].sort((a, b) => {
+    if (sort === "recommended") {
+      return (
+        Number(Boolean(b.verified)) - Number(Boolean(a.verified)) ||
+        (b.rating ?? 0) - (a.rating ?? 0) ||
+        (b.reviewCount ?? 0) - (a.reviewCount ?? 0)
+      );
+    }
+
     if (sort === "popular") {
       return (b.reviewCount ?? 0) - (a.reviewCount ?? 0);
     }
@@ -324,6 +545,10 @@ export async function queryListings(
 
     if (sort === "experienced") {
       return (b.experienceYears ?? 0) - (a.experienceYears ?? 0);
+    }
+
+    if (sort === "recent") {
+      return (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
     }
 
     return a.name.localeCompare(b.name);
@@ -346,12 +571,17 @@ export async function queryListings(
 }
 
 export async function getPopularServices(): Promise<PopularService[]> {
-  return POPULAR_SERVICES;
+  const inactive = await loadInactiveSubcategorySlugs();
+  return POPULAR_SERVICES.filter(
+    (service) => !isInactiveSubcategory(service.subcategorySlug, inactive),
+  );
 }
 
 function listingMatchesAnyType(listing: Listing, types: string[]) {
-  const typeValue = listing.templeType ?? listing.providerType;
-  if ((typeValue && types.includes(typeValue)) || types.includes(listing.subcategorySlug)) {
+  if (
+    listingTypeIds(listing).some((typeId) => types.includes(typeId)) ||
+    types.includes(listing.subcategorySlug)
+  ) {
     return true;
   }
 

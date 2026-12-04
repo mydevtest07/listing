@@ -4,6 +4,9 @@ export type Subcategory = {
   name: string;
   icon: CategoryIconName;
   accent: string;
+  description?: string;
+  sortOrder?: number;
+  listingCount?: number;
   bannerSrc?: string;
   landingPreview?: boolean;
   landingOrder?: number;
@@ -18,6 +21,12 @@ export type Category = {
   slug: string;
   name: string;
   description: string;
+  icon?: CategoryIconName;
+  accent?: string;
+  imageSrc?: string;
+  status?: boolean;
+  sortOrder?: number;
+  listingCount?: number;
   subcategories: Subcategory[];
 };
 
@@ -28,6 +37,8 @@ export type Listing = {
   description: string;
   address: string;
   city: string;
+  district?: string;
+  state?: string;
   phone: string;
   rating?: number;
   reviewCount?: number;
@@ -37,14 +48,25 @@ export type Listing = {
   categorySlug: string;
   subcategorySlug: string;
   imageSrc?: string;
+  latitude?: number;
+  longitude?: number;
+  googleMapsUrl?: string;
+  hospitalData?: Record<string, unknown>;
   verified?: boolean;
   categoryLabel?: string;
+  gymTypes?: string[];
+  gymAmenities?: { id: string; name: string; icon: string }[];
+  membershipPrice?: string;
   distanceKm?: number;
   timing?: string;
   aarti?: string;
   scheduleLabel?: string;
   templeType?: string;
+  /** All temple types when a listing belongs to more than one. */
+  templeTypes?: string[];
   deity?: string;
+  /** All deities when a listing is associated with more than one. */
+  deities?: string[];
   tags?: string[];
   isOpen?: boolean;
   providerType?: "individual" | "company";
@@ -76,6 +98,30 @@ export type Listing = {
   highlights?: string[];
   weeklyTimings?: { day: string; hours: string }[];
   serviceTimings?: { label: string; hours: string }[];
+  providerName?: string;
+  serviceType?: string;
+  businessType?: string;
+  connectionTypes?: string[];
+  availability?: string[];
+  alternatePhone?: string;
+  whatsapp?: string;
+  plans?: ListingPlan[];
+  createdAt?: string;
+};
+
+export type ListingPlan = {
+  id: string;
+  name: string;
+  category: string;
+  price: number;
+  billingLabel?: string;
+  validity?: string;
+  speed?: string;
+  data?: string;
+  calls?: string;
+  sms?: string;
+  benefits: string[];
+  href?: string;
 };
 
 export type ListingAbout = {
@@ -107,7 +153,14 @@ export type ListingRatingBucket = {
   count: number;
 };
 
-export type ListingSort = "az" | "popular" | "distance" | "rating" | "experienced";
+export type ListingSort =
+  | "az"
+  | "recommended"
+  | "popular"
+  | "distance"
+  | "rating"
+  | "experienced"
+  | "recent";
 
 export type ListingQuery = {
   categorySlug?: string;
@@ -168,6 +221,7 @@ export type CategoryIconName =
   | "libraries"
   | "fuel-energy"
   | "petrol-pumps"
+  | "telecom-internet"
   | "plumber"
   | "electrician"
   | "ac-repair"

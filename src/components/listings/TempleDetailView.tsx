@@ -3,6 +3,7 @@ import Image from "next/image";
 import Breadcrumbs from "@/src/components/catalog/Breadcrumbs";
 import ContactInfoRow from "@/src/components/catalog/ContactInfoRow";
 import Container from "@/src/components/layout/Container";
+import { listingDeityLabel } from "@/src/data/listing-filters";
 import ListingGallery from "@/src/components/listings/ListingGallery";
 import ShareButton from "@/src/components/listings/ShareButton";
 import StarRating from "@/src/components/listings/StarRating";
@@ -21,7 +22,12 @@ export default function TempleDetailView({
   category,
   subcategory,
 }: TempleDetailViewProps) {
-  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(listing.address)}`;
+  const deityLabel = listingDeityLabel(listing);
+  const mapsHref = listing.googleMapsUrl
+    ? listing.googleMapsUrl
+    : listing.latitude != null && listing.longitude != null
+      ? `https://www.google.com/maps/search/?api=1&query=${listing.latitude},${listing.longitude}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(listing.address)}`;
   const websiteHref = listing.website
     ? listing.website.startsWith("http")
       ? listing.website
@@ -29,7 +35,7 @@ export default function TempleDetailView({
     : "";
   const donateIsExternal = listing.donateUrl.startsWith("http");
   const maxBucket = Math.max(...listing.ratingBreakdown.map((bucket) => bucket.count), 1);
-  const showReviews = listing.reviews.length > 0 || listing.rating != null;
+  const showReviews = listing.reviews.length > 0 || listing.rating != null || subcategory.slug === "gurudwaras";
   const backHref = getSubcategoryHref(category.slug, subcategory.slug);
 
   return (
@@ -66,19 +72,21 @@ export default function TempleDetailView({
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
           <div>
             <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(260px,0.85fr)]">
+              {listing.gallery.length > 0 ? (
               <ListingGallery
                 images={listing.gallery}
                 alt={listing.name}
                 seeAllLabel={`View All Photos (${listing.gallery.length})`}
               />
+              ) : null}
 
               <div>
                 <h1 className="text-[28px] font-bold leading-tight text-secondary md:text-[32px]">
                   {listing.name}
                 </h1>
-                {listing.categoryLabel ? (
+                {deityLabel || listing.categoryLabel ? (
                   <p className="mt-2 text-base font-medium text-[#e8893a]">
-                    {listing.categoryLabel}
+                    {deityLabel ?? listing.categoryLabel}
                   </p>
                 ) : null}
                 <p className="mt-3 flex items-start gap-2 text-sm text-secondary/70">
@@ -99,19 +107,18 @@ export default function TempleDetailView({
                   </p>
                 ) : null}
 
-                <div className="mt-5 grid grid-cols-2 gap-5 border-t border-secondary/10 pt-4 text-sm">
+                {listing.timing ? (
+                <div className="mt-5 grid grid-cols-1 gap-5 border-t border-secondary/10 pt-4 text-sm">
                   <div>
                     <p className="font-semibold text-secondary">Best to visit</p>
-                    <p className="mt-1 text-secondary/70">{listing.timing ?? "Open daily"}</p>
-                  </div>
-                  <div>
-                    <p className="font-semibold text-secondary">{listing.scheduleLabel ?? "Aarti"}</p>
-                    <p className="mt-1 text-secondary/70">{listing.aarti ?? "Check timings"}</p>
+                    <p className="mt-1 text-secondary/70">{listing.timing}</p>
                   </div>
                 </div>
+                ) : null}
 
                 <div className="mt-5 flex flex-wrap items-center gap-3">
-                  {donateIsExternal ? (
+                  {listing.donateUrl ? (
+                  donateIsExternal ? (
                     <a
                       href={listing.donateUrl}
                       target="_blank"
@@ -129,7 +136,8 @@ export default function TempleDetailView({
                       <DonateIcon />
                       Donate Now
                     </Link>
-                  )}
+                  )
+                  ) : null}
                   <ShareButton title={listing.name} />
                 </div>
                 <p className="mt-2 text-xs text-secondary/50">
@@ -138,6 +146,7 @@ export default function TempleDetailView({
               </div>
             </div>
 
+            {listing.about.founded || listing.about.intro || listing.about.sections.length > 0 ? (
             <section className="mt-10">
               <h2 className="text-2xl font-bold text-secondary">
                 About {listing.name}
@@ -163,6 +172,7 @@ export default function TempleDetailView({
                 ))}
               </div>
             </section>
+            ) : null}
 
             {showReviews ? (
             <section className="mt-12" id="reviews">
@@ -253,11 +263,13 @@ export default function TempleDetailView({
             <section className="rounded-[16px] border border-secondary/10 bg-white p-5 shadow-[0_8px_24px_rgba(6,60,56,0.08)]">
               <h2 className="text-lg font-bold text-secondary">Contact Information</h2>
               <ul className="mt-4 space-y-3.5 text-secondary">
+                {listing.phone ? (
                 <ContactInfoRow icon={<PhoneIcon />} label="Phone">
                   <a href={`tel:${listing.phone}`} className="hover:text-primary">
                     {listing.phone}
                   </a>
                 </ContactInfoRow>
+                ) : null}
                 {listing.email ? (
                   <ContactInfoRow icon={<MailIcon />} label="Email">
                     <a href={`mailto:${listing.email}`} className="break-all hover:text-primary">
@@ -282,6 +294,7 @@ export default function TempleDetailView({
                 <PinIcon className="text-white" />
                 Get Directions
               </a>
+              {listing.phone ? (
               <a
                 href={`tel:${listing.phone}`}
                 className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[10px] border border-primary text-sm font-semibold text-primary hover:bg-primary/10"
@@ -289,6 +302,7 @@ export default function TempleDetailView({
                 <PhoneIcon />
                 Call Now
               </a>
+              ) : null}
             </section>
 
             <section className="rounded-[16px] border border-secondary/10 bg-white p-5 shadow-[0_8px_24px_rgba(6,60,56,0.08)]">

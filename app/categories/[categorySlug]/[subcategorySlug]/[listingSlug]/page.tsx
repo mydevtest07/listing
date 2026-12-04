@@ -18,6 +18,8 @@ import { resolveListingDetails } from "@/src/lib/listing-details";
 import { resolveServiceProviderDetails } from "@/src/lib/service-provider-details";
 import { getImplementedProfessionSlugs, getProfession } from "@/src/data/professional-services";
 
+export const dynamic = "force-dynamic";
+
 const PROFESSIONAL_SLUGS = new Set(getImplementedProfessionSlugs());
 
 type ListingPageProps = {
@@ -70,6 +72,7 @@ export async function generateMetadata({
     listing.subcategorySlug === "gym" ||
     listing.subcategorySlug === "packer-mover" ||
     listing.subcategorySlug === "petrol-pumps" ||
+    listing.subcategorySlug === "internet-telecom-services" ||
     PROFESSIONAL_SLUGS.has(listing.subcategorySlug)
       ? listing.providerType === "individual"
         ? `${listing.name} - ${
@@ -140,7 +143,11 @@ export default async function ListingDetailPage({ params }: ListingPageProps) {
     const similar = (await getListings({
       categorySlug,
       subcategorySlug,
-    })).filter((item) => item.id !== listing.id);
+    })).filter((item) =>
+      item.id !== listing.id &&
+      item.city === listing.city &&
+      (!listing.id.startsWith("api-") || item.id.startsWith("api-"))
+    );
 
     return (
       <HospitalDetailView
@@ -170,6 +177,7 @@ export default async function ListingDetailPage({ params }: ListingPageProps) {
     subcategory.slug === "gym" ||
     subcategory.slug === "packer-mover" ||
     subcategory.slug === "petrol-pumps" ||
+    subcategory.slug === "internet-telecom-services" ||
     PROFESSIONAL_SLUGS.has(subcategory.slug)
   ) {
     const similar = (await getListings({

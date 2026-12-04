@@ -84,15 +84,18 @@ export default function ListingFilters({ config }: { config: ListingFilterConfig
     return typeOptions.filter((option) => option.label.toLowerCase().includes(needle));
   }, [typeOptions, typeQuery]);
 
-  const typePreviewLimit = typeOptions.length <= 9 ? typeOptions.length : TYPE_PREVIEW;
+  const typePreviewLimit =
+    config.typePreview ?? (typeOptions.length <= 9 ? typeOptions.length : TYPE_PREVIEW);
 
   const visibleTypes = useMemo(
     () => (showAllTypes ? filteredTypes : filteredTypes.slice(0, typePreviewLimit)),
     [filteredTypes, showAllTypes, typePreviewLimit],
   );
+  const secondaryPreviewLimit = config.secondaryPreview ?? SECONDARY_PREVIEW;
   const visibleSecondary = useMemo(
-    () => (showAllSecondary ? secondaryOptions : secondaryOptions.slice(0, SECONDARY_PREVIEW)),
-    [showAllSecondary, secondaryOptions],
+    () =>
+      showAllSecondary ? secondaryOptions : secondaryOptions.slice(0, secondaryPreviewLimit),
+    [showAllSecondary, secondaryOptions, secondaryPreviewLimit],
   );
 
   const typeSection =
@@ -333,7 +336,7 @@ export default function ListingFilters({ config }: { config: ListingFilterConfig
           open={open.secondary !== false}
           onToggle={() => setOpen((state) => ({ ...state, secondary: !state.secondary }))}
           extra={
-            secondaryOptions.length > SECONDARY_PREVIEW ? (
+            secondaryOptions.length > secondaryPreviewLimit ? (
               <button
                 type="button"
                 onClick={() => setShowAllSecondary((value) => !value)}

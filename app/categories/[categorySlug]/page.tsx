@@ -10,6 +10,8 @@ import {
 } from "@/src/lib/catalog";
 import { parseListingSearchParams } from "@/src/lib/listing-query";
 
+export const dynamic = "force-dynamic";
+
 type CategoryPageProps = {
   params: Promise<{
     categorySlug: string;

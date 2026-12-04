@@ -17,7 +17,7 @@ import {
   PGIMER_SERVICES,
   PGIMER_SOURCE,
 } from "@/src/data/pgimer-hospital";
-import type { Listing, ListingRatingBucket, ListingReview } from "@/src/types/catalog";
+import type { Listing } from "@/src/types/catalog";
 import type {
   HospitalDoctor,
   HospitalFaq,
@@ -579,51 +579,6 @@ function defaultFaqs(name: string): HospitalFaq[] {
   ];
 }
 
-function defaultReviews(listing: Listing): ListingReview[] {
-  return [
-    {
-      id: `${listing.id}-rev-1`,
-      name: "Rohit Mehta",
-      avatarSrc: "/assets/home/avatar-2.png",
-      rating: 5,
-      postedAt: "2 weeks ago",
-      comment: "Excellent facilities and very supportive staff. Doctors are highly experienced.",
-    },
-    {
-      id: `${listing.id}-rev-2`,
-      name: "Sneha Kapoor",
-      avatarSrc: "/assets/home/avatar-1.png",
-      rating: 4,
-      postedAt: "1 month ago",
-      comment: "Clean environment, quick service and professional doctors.",
-    },
-    {
-      id: `${listing.id}-rev-3`,
-      name: "Aman Singh",
-      avatarSrc: "/assets/home/avatar-4.png",
-      rating: 5,
-      postedAt: "3 weeks ago",
-      comment: "Emergency care was prompt and the staff kept us informed throughout.",
-    },
-  ];
-}
-
-function ratingBreakdown(total: number): ListingRatingBucket[] {
-  const five = Math.round(total * 0.72);
-  const four = Math.round(total * 0.18);
-  const three = Math.round(total * 0.06);
-  const two = Math.round(total * 0.03);
-  const one = Math.max(total - five - four - three - two, 0);
-
-  return [
-    { stars: 5, count: five },
-    { stars: 4, count: four },
-    { stars: 3, count: three },
-    { stars: 2, count: two },
-    { stars: 1, count: one },
-  ];
-}
-
 function defaultWeeklyTimings(timing?: string) {
   const weekday = timing && timing !== "24 hours" ? timing : "8:00 AM - 8:00 PM";
   const sunday = timing === "24 hours" ? "24 Hours" : "24 Hours / Emergency Only";
@@ -639,14 +594,118 @@ function defaultWeeklyTimings(timing?: string) {
   ];
 }
 
+function hospitalRecords(value: unknown): Record<string, unknown>[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null)
+    : [];
+}
+
+function hospitalText(value: unknown): string | undefined {
+  if (typeof value === "string" && value.trim()) return value.trim();
+  if (typeof value === "number" && Number.isFinite(value)) return String(value);
+  return undefined;
+}
+
+function isActiveRecord(record: Record<string, unknown>) {
+  return record.active !== false && record.active !== 0 && record.active !== "0";
+}
+
+function hospitalItems(value: unknown): HospitalNamedItem[] {
+  return hospitalRecords(value)
+    .filter(isActiveRecord)
+    .map((record, index) => ({
+      id: hospitalText(record.id) ?? `${hospitalText(record.name) ?? "item"}-${index}`,
+      name: hospitalText(record.name) ?? "",
+      icon: hospitalText(record.icon) ?? "stethoscope",
+      description: hospitalText(record.description),
+      sortOrder: Number(record.sort_order ?? index),
+    }))
+    .filter((item) => item.name)
+    .sort((a, b) => Number(a.sortOrder) - Number(b.sortOrder));
+}
+
+function hospitalDoctors(value: unknown): HospitalDoctor[] {
+  return hospitalRecords(value)
+    .filter(isActiveRecord)
+    .map((record, index) => ({
+      id: hospitalText(record.id) ?? `${hospitalText(record.name) ?? "doctor"}-${index}`,
+      name: hospitalText(record.name) ?? "",
+      designation: hospitalText(record.designation),
+      speciality: hospitalText(record.speciality) ?? hospitalText(record.designation),
+      qualification: hospitalText(record.qualification),
+      experienceYears: typeof record.experience_years === "number" ? record.experience_years : undefined,
+      timing: hospitalText(record.consultation_timings),
+      consultationFee: hospitalText(record.consultation_fee),
+      imageSrc: hospitalText(record.profile_image_url),
+      profileUrl: hospitalText(record.profile_url),
+      appointmentUrl: hospitalText(record.appointment_url),
+      sortOrder: Number(record.sort_order ?? index),
+    }))
+    .filter((doctor) => doctor.name)
+    .sort((a, b) => Number(a.sortOrder) - Number(b.sortOrder));
+}
+
+function hospitalWeeklyTimings(value: unknown) {
+  return hospitalRecords(value)
+    .filter((record) => hospitalText(record.day))
+    .map((record) => ({
+      day: hospitalText(record.day) ?? "",
+      hours: record.closed
+        ? "Closed"
+        : [hospitalText(record.opening_time), hospitalText(record.closing_time)].filter(Boolean).join(" – "),
+      sortOrder: Number(record.sort_order ?? 0),
+    }))
+    .sort((a, b) => Number(a.sortOrder) - Number(b.sortOrder))
+    .map(({ day, hours }) => ({ day, hours }));
+}
+
+function hospitalServiceTimings(value: unknown) {
+  return hospitalRecords(value)
+    .filter((record) => hospitalText(record.service_name))
+    .map((record) => ({
+      label: hospitalText(record.service_name) ?? "",
+      hours: record.closed
+        ? "Closed"
+        : record.all_day
+          ? "24×7"
+          : [hospitalText(record.opening_time), hospitalText(record.closing_time)].filter(Boolean).join(" – "),
+      sortOrder: Number(record.sort_order ?? 0),
+    }))
+    .sort((a, b) => Number(a.sortOrder) - Number(b.sortOrder))
+    .map(({ label, hours }) => ({ label, hours }));
+}
+
 export function resolveHospitalDetails(listing: Listing): ResolvedHospitalDetail {
-  const extra = HOSPITAL_EXTRAS[listing.slug] ?? {};
-  const publishedOnly = Boolean(extra.usePublishedDataOnly);
-  const emergencyAvailable = extra.emergencyAvailable ?? listing.emergencyAvailable ?? listing.tags?.includes("Emergency") ?? listing.tags?.includes("24x7");
+  const apiBacked = listing.id.startsWith("api-");
+  const extra = apiBacked ? {} : HOSPITAL_EXTRAS[listing.slug] ?? {};
+  const hospitalData = apiBacked ? listing.hospitalData ?? {} : {};
+  const publishedOnly = apiBacked || Boolean(extra.usePublishedDataOnly);
+  const gallery = listing.id.startsWith("api-")
+    ? listing.gallery?.length
+      ? listing.gallery
+      : listing.imageSrc
+        ? [listing.imageSrc]
+        : []
+    : extra.gallery ??
+      (publishedOnly
+        ? listing.gallery ?? []
+        : listing.imageSrc
+          ? [listing.imageSrc, ...HOSPITAL_GALLERY.filter((src) => src !== listing.imageSrc)].slice(0, 5)
+          : HOSPITAL_GALLERY);
+  const availability = hospitalText(hospitalData.emergency_availability);
+  const emergencyAvailable = apiBacked
+    ? availability
+      ? availability !== "Not Available"
+      : undefined
+    : extra.emergencyAvailable ?? listing.emergencyAvailable ?? listing.tags?.includes("Emergency") ?? listing.tags?.includes("24x7");
   const highlights =
     extra.highlights ??
     (publishedOnly
-      ? listing.highlights ?? []
+      ? [
+          availability === "24×7" ? "24×7 Emergency" : availability === "Specified Hours" ? hospitalText(hospitalData.emergency_hours) : null,
+          listing.totalBeds ? `${listing.totalBeds} Beds` : null,
+          listing.accreditation ? `${listing.accreditation} Accredited` : null,
+        ].filter((item): item is string => Boolean(item))
       : [
           listing.isOpen ? "Open Now" : listing.timing ? listing.timing : null,
           listing.timing,
@@ -657,11 +716,13 @@ export function resolveHospitalDetails(listing: Listing): ResolvedHospitalDetail
 
   return {
     ...listing,
-    gallery: extra.gallery ?? (publishedOnly ? listing.gallery ?? [] : listing.imageSrc ? [listing.imageSrc, ...HOSPITAL_GALLERY.filter((src) => src !== listing.imageSrc)].slice(0, 5) : HOSPITAL_GALLERY),
+    rating: undefined,
+    reviewCount: undefined,
+    gallery,
     email: extra.email ?? listing.email ?? (publishedOnly ? "" : `care@${listing.slug}.iinfind.com`),
     website: extra.website ?? listing.website ?? (publishedOnly ? "" : "www.iinfind.com"),
     helpline: extra.helpline ?? listing.helpline,
-    appointmentUrl: extra.appointmentUrl ?? listing.appointmentUrl,
+    appointmentUrl: extra.appointmentUrl ?? hospitalText(hospitalData.appointment_url) ?? listing.appointmentUrl,
     staffCount: extra.staffCount,
     sourceWebsite: extra.sourceWebsite,
     tagline: extra.tagline ?? listing.tagline,
@@ -671,6 +732,8 @@ export function resolveHospitalDetails(listing: Listing): ResolvedHospitalDetail
         ? listing.description
         : `${listing.name} is a trusted ${listing.categoryLabel?.toLowerCase() ?? "hospital"} in ${listing.city}. ${listing.description} Patients can find OPD, diagnostics and inpatient support with a clear, professional care process.`),
     emergencyPhone: extra.emergencyPhone ?? listing.emergencyPhone,
+    emergencyHours: apiBacked ? hospitalText(hospitalData.emergency_hours) : undefined,
+    googleMapsUrl: apiBacked ? listing.googleMapsUrl : undefined,
     locality: extra.locality ?? listing.locality,
     pincode: extra.pincode ?? listing.pincode,
     establishedYear: extra.establishedYear ?? listing.establishedYear,
@@ -681,18 +744,18 @@ export function resolveHospitalDetails(listing: Listing): ResolvedHospitalDetail
     ambulanceAvailable: extra.ambulanceAvailable ?? listing.ambulanceAvailable ?? (publishedOnly ? undefined : listing.tags?.includes("Emergency")),
     emergencyAvailable,
     highlights,
-    departments: extra.departments ?? (publishedOnly ? [] : DEFAULT_DEPARTMENTS),
+    departments: extra.departments ?? (apiBacked ? hospitalItems(hospitalData.departments) : publishedOnly ? [] : DEFAULT_DEPARTMENTS),
     centersOfExcellence: extra.centersOfExcellence ?? [],
-    treatments: extra.treatments ?? [],
-    doctors: extra.doctors ?? (publishedOnly ? [] : DEFAULT_DOCTORS),
-    services: extra.services ?? (publishedOnly ? [] : DEFAULT_SERVICES),
-    facilities: extra.facilities ?? (publishedOnly ? [] : DEFAULT_FACILITIES),
+    treatments: extra.treatments ?? (apiBacked ? hospitalItems(hospitalData.treatments) : []),
+    doctors: extra.doctors ?? (apiBacked ? hospitalDoctors(hospitalData.doctors) : publishedOnly ? [] : DEFAULT_DOCTORS),
+    services: extra.services ?? (apiBacked ? hospitalItems(hospitalData.services) : publishedOnly ? [] : DEFAULT_SERVICES),
+    facilities: extra.facilities ?? (apiBacked ? hospitalItems(hospitalData.facilities) : publishedOnly ? [] : DEFAULT_FACILITIES),
     branches: extra.branches ?? [],
     emergencyServices: extra.emergencyServices ?? [],
     insurance: extra.insurance ?? (publishedOnly ? [] : DEFAULT_INSURANCE),
     paymentMethods: extra.paymentMethods ?? (publishedOnly ? [] : DEFAULT_PAYMENTS),
-    weeklyTimings: extra.weeklyTimings ?? (publishedOnly ? [] : defaultWeeklyTimings(listing.timing)),
-    serviceTimings: extra.serviceTimings ?? (publishedOnly ? [] : [
+    weeklyTimings: extra.weeklyTimings ?? (apiBacked ? hospitalWeeklyTimings(hospitalData.weekly_timings) : publishedOnly ? [] : defaultWeeklyTimings(listing.timing)),
+    serviceTimings: extra.serviceTimings ?? (apiBacked ? hospitalServiceTimings(hospitalData.service_timings) : publishedOnly ? [] : [
       { label: "Emergency", hours: emergencyAvailable ? "24×7" : listing.timing ?? "During hospital hours" },
       { label: "OPD", hours: listing.timing && listing.timing !== "24 hours" ? listing.timing : "8:00 AM - 8:00 PM" },
       { label: "Pharmacy", hours: "8:00 AM - 10:00 PM" },
@@ -701,11 +764,7 @@ export function resolveHospitalDetails(listing: Listing): ResolvedHospitalDetail
     ]),
     faqs: extra.faqs ?? (publishedOnly ? [] : defaultFaqs(listing.name)),
     nearbyPlaces: extra.nearbyPlaces ?? (publishedOnly ? [] : DEFAULT_NEARBY),
-    reviews: extra.reviews ?? (publishedOnly ? [] : defaultReviews(listing)),
-    ratingBreakdown: extraRatingBreakdown(listing.reviewCount ?? 0),
+    reviews: [],
+    ratingBreakdown: [],
   };
-}
-
-function extraRatingBreakdown(total: number): ListingRatingBucket[] {
-  return ratingBreakdown(total);
 }

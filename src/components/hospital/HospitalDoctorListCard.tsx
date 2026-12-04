@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { Briefcase, CalendarDays, Clock } from "lucide-react";
 import HospitalDoctorProfileModal from "@/src/components/hospital/HospitalDoctorProfileModal";
 import type { HospitalDoctor } from "@/src/types/hospital";
@@ -44,6 +43,7 @@ export default function HospitalDoctorListCard({
               alt={doctor.name}
               width={72}
               height={72}
+              unoptimized
               className="size-[72px] shrink-0 rounded-[12px] object-cover"
             />
           ) : (
@@ -100,7 +100,7 @@ export default function HospitalDoctorListCard({
           ) : null}
         </ul>
 
-        <div className="mt-auto grid grid-cols-2 gap-2 pt-4">
+        <div className={`mt-auto grid ${doctor.appointmentUrl || doctor.phone || hospitalPhone ? "grid-cols-2" : "grid-cols-1"} gap-2 pt-4`}>
           <button
             type="button"
             onClick={() => setOpen(true)}
@@ -108,13 +108,25 @@ export default function HospitalDoctorListCard({
           >
             View Profile
           </button>
-          <Link
-            href="/login"
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] bg-primary text-sm font-semibold text-white hover:bg-primary-hover"
-          >
-            <CalendarDays className="size-4" strokeWidth={1.8} />
-            Book Appointment
-          </Link>
+          {doctor.appointmentUrl ? (
+            <a
+              href={doctor.appointmentUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] bg-primary text-sm font-semibold text-white hover:bg-primary-hover"
+            >
+              <CalendarDays className="size-4" strokeWidth={1.8} />
+              Book Appointment
+            </a>
+          ) : doctor.phone || hospitalPhone ? (
+            <a
+              href={`tel:${doctor.phone || hospitalPhone}`}
+              className="inline-flex h-10 items-center justify-center gap-1.5 rounded-[10px] bg-primary text-sm font-semibold text-white hover:bg-primary-hover"
+            >
+              <CalendarDays className="size-4" strokeWidth={1.8} />
+              Call to Book
+            </a>
+          ) : null}
         </div>
       </article>
 

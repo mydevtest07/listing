@@ -252,39 +252,6 @@ export default function ListingGallery({
             </button>
           ) : null}
         </div>
-
-        {showThumbnails && images.length > 1 ? (
-          <div className="mt-3 grid w-1/2 grid-cols-4 gap-2">
-            {thumbs.map((src, imageIndex) => {
-              const isLast = imageIndex === thumbs.length - 1 && extraCount > 0;
-              const selected = !isLast && imageIndex === index;
-              return (
-                <button
-                  key={`${src}-thumb-${imageIndex}`}
-                  type="button"
-                  onClick={() => {
-                    if (isLast) {
-                      setOpen(true);
-                      return;
-                    }
-                    showImage(imageIndex);
-                  }}
-                  className={`relative aspect-[4/3] overflow-hidden rounded-[4px] bg-secondary/5 ring-2 ${
-                    selected ? "ring-primary" : "ring-transparent"
-                  }`}
-                  aria-label={isLast ? `View all ${images.length} photos` : `Show photo ${imageIndex + 1}`}
-                >
-                  <Image src={src} alt="" fill sizes="140px" className="object-cover" />
-                  {isLast ? (
-                    <span className="absolute inset-0 flex items-center justify-center bg-secondary/55 text-sm font-semibold text-white">
-                      +{extraCount}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        ) : null}
       </div>
       {lightbox}
     </>

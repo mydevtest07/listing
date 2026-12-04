@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import HospitalDoctorProfileModal from "@/src/components/hospital/HospitalDoctorProfileModal";
 import StarRating from "@/src/components/listings/StarRating";
 import type { HospitalDoctor } from "@/src/types/hospital";
@@ -47,6 +46,7 @@ export default function HospitalDoctorCard({
               alt={doctor.name}
               width={56}
               height={56}
+              unoptimized
               className="size-14 rounded-full object-cover"
             />
           ) : (
@@ -76,19 +76,28 @@ export default function HospitalDoctorCard({
           </p>
         ) : null}
         <div className="mt-auto flex flex-col gap-2 pt-4">
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="text-left text-sm font-semibold text-primary hover:text-primary-hover"
-          >
-            View Profile
-          </button>
-          <Link
-            href="/login"
-            className="inline-flex h-10 items-center justify-center rounded-[10px] bg-primary text-sm font-semibold text-white hover:bg-primary-hover"
-          >
-            Book Appointment
-          </Link>
+          {doctor.profileUrl ? (
+            <a href={doctor.profileUrl} target="_blank" rel="noreferrer" className="text-left text-sm font-semibold text-primary hover:text-primary-hover">
+              Doctor Profile
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setOpen(true)}
+              className="text-left text-sm font-semibold text-primary hover:text-primary-hover"
+            >
+              View Profile
+            </button>
+          )}
+          {doctor.appointmentUrl ? (
+            <a href={doctor.appointmentUrl} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center justify-center rounded-[10px] bg-primary text-sm font-semibold text-white hover:bg-primary-hover">
+              Book Appointment
+            </a>
+          ) : hospitalPhone ? (
+            <a href={`tel:${hospitalPhone}`} className="inline-flex h-10 items-center justify-center rounded-[10px] bg-primary text-sm font-semibold text-white hover:bg-primary-hover">
+              Call Hospital
+            </a>
+          ) : null}
         </div>
       </article>
 

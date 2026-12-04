@@ -24,10 +24,12 @@ export function parseListingSearchParams(
   const sortValue = firstString(searchParams.sort);
   const sort: ListingSort | undefined =
     sortValue === "az" ||
+    sortValue === "recommended" ||
     sortValue === "popular" ||
     sortValue === "distance" ||
     sortValue === "rating" ||
-    sortValue === "experienced"
+    sortValue === "experienced" ||
+    sortValue === "recent"
       ? sortValue
       : undefined;
 

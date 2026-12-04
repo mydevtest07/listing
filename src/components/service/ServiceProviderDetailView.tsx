@@ -10,6 +10,7 @@ import ListingGallery from "@/src/components/listings/ListingGallery";
 import ShareButton from "@/src/components/listings/ShareButton";
 import StarRating from "@/src/components/listings/StarRating";
 import ServiceProviderSidebar from "@/src/components/service/ServiceProviderSidebar";
+import ServicePlansSection from "@/src/components/service/ServicePlansSection";
 import ServiceReadMore from "@/src/components/service/ServiceReadMore";
 import ServiceSectionNav from "@/src/components/service/ServiceSectionNav";
 import ServiceServicesSection from "@/src/components/service/ServiceServicesSection";
@@ -28,41 +29,6 @@ type ServiceProviderDetailViewProps = {
   similar: Listing[];
 };
 
-const PROCESS_STEPS = [
-  { step: "01", title: "Tell Us Your Requirement" },
-  { step: "02", title: "Get a Quote" },
-  { step: "03", title: "Schedule a Visit" },
-  { step: "04", title: "Get the Work Done" },
-];
-
-const CAB_PROCESS_STEPS = [
-  { step: "01", title: "Tell Us Your Trip" },
-  { step: "02", title: "Get a Fare Quote" },
-  { step: "03", title: "Confirm Your Booking" },
-  { step: "04", title: "Enjoy Your Ride" },
-];
-
-const EVENT_PROCESS_STEPS = [
-  { step: "01", title: "Share Your Event Idea" },
-  { step: "02", title: "Get a Custom Plan" },
-  { step: "03", title: "Confirm Your Booking" },
-  { step: "04", title: "Celebrate Your Event" },
-];
-
-const GYM_PROCESS_STEPS = [
-  { step: "01", title: "Visit or Call the Gym" },
-  { step: "02", title: "Choose Your Plan" },
-  { step: "03", title: "Start Training" },
-  { step: "04", title: "Track Your Progress" },
-];
-
-const PETROL_PROCESS_STEPS = [
-  { step: "01", title: "Locate the Pump" },
-  { step: "02", title: "Check Fuels & Facilities" },
-  { step: "03", title: "Visit & Refuel" },
-  { step: "04", title: "Pay at Counter" },
-];
-
 export default function ServiceProviderDetailView({
   provider,
   category,
@@ -70,19 +36,13 @@ export default function ServiceProviderDetailView({
   parentSubcategory,
   similar,
 }: ServiceProviderDetailViewProps) {
+  const isGym = subcategory.slug === "gym";
+  const databaseGym = isGym && provider.id.startsWith("api-");
   const backHref = getSubcategoryHref(category.slug, subcategory.slug);
-  const processSteps =
-    subcategory.slug === "hire-cab"
-      ? CAB_PROCESS_STEPS
-      : subcategory.slug === "event-organizers"
-        ? EVENT_PROCESS_STEPS
-        : subcategory.slug === "gym"
-          ? GYM_PROCESS_STEPS
-        : subcategory.slug === "petrol-pumps"
-          ? PETROL_PROCESS_STEPS
-        : PROCESS_STEPS;
   const typeLabel =
-    subcategory.slug === "hire-cab"
+    subcategory.slug === "internet-telecom-services"
+      ? provider.categoryLabel ?? "Internet & Telecom Services"
+      : subcategory.slug === "hire-cab"
       ? provider.providerType === "company"
         ? "Cab Company"
         : "Individual Driver"
@@ -111,13 +71,16 @@ export default function ServiceProviderDetailView({
       : provider.providerType === "company"
         ? "Company"
         : "Individual / Freelancer";
-  const mapsQuery = provider.hidePublicAddress
-    ? `${provider.serviceArea}, ${provider.city}`
-    : provider.address;
+  const mapsQuery = databaseGym && !provider.address && provider.latitude != null && provider.longitude != null
+    ? `${provider.latitude},${provider.longitude}`
+    : provider.hidePublicAddress
+      ? `${provider.serviceArea}, ${provider.city}`
+      : provider.address;
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapsQuery)}`;
   const whatsapp = provider.whatsapp ?? provider.phone;
   const maxBucket = Math.max(...provider.ratingBreakdown.map((bucket) => bucket.count), 1);
   const available = provider.availableToday || provider.isOpen;
+  const isTelecom = subcategory.slug === "internet-telecom-services";
   const availabilityLabel =
     subcategory.slug === "petrol-pumps"
       ? provider.isOpen
@@ -130,6 +93,25 @@ export default function ServiceProviderDetailView({
           : "Currently Unavailable";
 
   const factItems = [
+    isTelecom && provider.providerName
+      ? { label: "Provider", value: provider.providerName }
+      : null,
+    isTelecom ? { label: "Category", value: "Local Services" } : null,
+    isTelecom
+      ? { label: "Subcategory", value: "Internet & Telecom Services" }
+      : null,
+    isTelecom && provider.categoryLabel
+      ? { label: "Service", value: provider.categoryLabel }
+      : null,
+    isTelecom && provider.businessType
+      ? { label: "Business Type", value: provider.businessType }
+      : null,
+    isTelecom
+      ? {
+          label: "Verification",
+          value: provider.verified ? "Verified" : "Mock listing · Not verified",
+        }
+      : null,
     subcategory.slug === "petrol-pumps" && provider.categoryLabel
       ? { label: "Brand", value: provider.categoryLabel }
       : null,
@@ -151,7 +133,31 @@ export default function ServiceProviderDetailView({
     subcategory.slug === "petrol-pumps"
       ? { label: "Verified Status", value: provider.verified ? "Verified" : "Unverified" }
       : null,
-    provider.establishedYear ? { label: "Established", value: provider.establishedYear } : null,
+    subcategory.slug !== "gym" && provider.establishedYear
+      ? { label: "Established", value: provider.establishedYear }
+      : null,
+    isGym && provider.establishedYear
+      ? { label: "Established Year", value: provider.establishedYear }
+      : null,
+    isGym && provider.businessType
+      ? { label: "Business Type", value: provider.businessType }
+      : null,
+    isGym && provider.categoryLabel
+      ? { label: "Main Category", value: provider.categoryLabel }
+      : null,
+    isGym ? { label: "Category", value: subcategory.name } : null,
+    isGym && provider.gymTypes?.length
+      ? { label: "Gym Type", value: provider.gymTypes.join(", ") }
+      : null,
+    isGym && provider.locality
+      ? { label: "Area / Sector", value: provider.locality }
+      : null,
+    isGym && provider.city ? { label: "City", value: provider.city } : null,
+    isGym && provider.state ? { label: "State", value: provider.state } : null,
+    isGym && provider.pincode ? { label: "Pin code", value: provider.pincode } : null,
+    isGym && provider.membershipPrice
+      ? { label: "Membership", value: provider.membershipPrice }
+      : null,
     provider.teamSize ? { label: "Team Size", value: provider.teamSize } : null,
     provider.experience ? { label: "Experience", value: provider.experience } : null,
     provider.jobsCompleted
@@ -172,42 +178,28 @@ export default function ServiceProviderDetailView({
     provider.languages?.length ? { label: "Languages", value: provider.languages.join(", ") } : null,
   ].filter((item): item is { label: string; value: string } => Boolean(item));
 
-  const isGym = subcategory.slug === "gym";
-  const gymTypes =
-    provider.serviceCategories.find((group) => group.id === "gym-type")?.items ??
-    provider.offeredServices.filter((item) =>
-      [
-        "gym",
-        "fitness",
-        "crossfit",
-        "yoga",
-        "zumba",
-        "pt",
-        "group",
-        "cardio",
-        "strength",
-        "home",
-        "weight-loss",
-      ].includes(item.id),
-    );
   const gymAmenities =
+    provider.gymAmenities ??
     provider.serviceCategories.find((group) => group.id === "amenities")?.items ??
     provider.offeredServices.filter((item) =>
       ["ac", "parking", "locker", "shower", "steam", "24x7"].includes(item.id),
     );
 
   const sections = [
-    "overview",
+    !databaseGym || provider.fullDescription || factItems.length > 0 ? "overview" : null,
     isGym
-      ? gymTypes.length || gymAmenities.length
+      ? gymAmenities.length
         ? "services"
         : null
       : provider.offeredServices.length
         ? "services"
         : null,
     provider.serviceAreas.length ? "areas" : null,
+    provider.plans.length ? "plans" : null,
     provider.reviewCount ? "reviews" : null,
-    "location",
+    !databaseGym || provider.address || (provider.latitude != null && provider.longitude != null)
+      ? "location"
+      : null,
   ].filter((item): item is string => Boolean(item));
 
   return (
@@ -263,11 +255,13 @@ export default function ServiceProviderDetailView({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-[28px] font-bold leading-tight text-secondary md:text-[32px]">
-                    {provider.name} in {provider.city}
+                    {provider.name}{provider.city ? ` in ${provider.city}` : ""}
                   </h1>
                   {provider.verified ? <VerifiedBadge /> : null}
                 </div>
-                <p className="mt-2 text-base font-medium text-[#e8893a]">{typeLabel}</p>
+                {!databaseGym && typeLabel ? (
+                  <p className="mt-2 text-base font-medium text-[#e8893a]">{typeLabel}</p>
+                ) : null}
                 
                 {provider.rating != null ? (
                   <p className="mt-3 flex items-center gap-2 text-base font-semibold text-secondary">
@@ -278,13 +272,13 @@ export default function ServiceProviderDetailView({
                     </a>
                   </p>
                 ) : null}
-                <p className="mt-3 flex items-start gap-2 text-sm text-secondary/70">
+                {provider.address || provider.serviceArea ? <p className="mt-3 flex items-start gap-2 text-sm text-secondary/70">
                   <PinIcon />
                   {provider.hidePublicAddress
                     ? `Serves ${provider.serviceArea}`
                     : provider.address}
-                </p>
-                <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                </p> : null}
+                {!databaseGym ? <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
                   <span className={`inline-flex items-center gap-1.5 font-medium ${available ? "text-[#1f8a4c]" : "text-secondary/50"}`}>
                     <span className={`size-1.5 rounded-full ${available ? "bg-[#1f8a4c]" : "bg-secondary/35"}`} />
                     {availabilityLabel}
@@ -292,7 +286,7 @@ export default function ServiceProviderDetailView({
                   {provider.responseTime ? (
                     <span className="text-secondary/60">{provider.responseTime}</span>
                   ) : null}
-                </div>
+                </div> : null}
                 {provider.offeredServices.length > 0 ? (
                   <div className="mt-4 flex flex-wrap gap-2">
                     {provider.offeredServices.slice(0, 6).map((item) => (
@@ -305,7 +299,7 @@ export default function ServiceProviderDetailView({
                     ))}
                   </div>
                 ) : null}
-                <div className="mt-5 grid grid-cols-2 gap-2 lg:hidden">
+                {provider.phone ? <div className="mt-5 grid grid-cols-2 gap-2 lg:hidden">
                   <a
                     href={`tel:${provider.phone}`}
                     className="inline-flex h-11 items-center justify-center gap-2 rounded-[10px] border border-primary text-sm font-semibold text-primary hover:bg-primary/10"
@@ -322,9 +316,9 @@ export default function ServiceProviderDetailView({
                     <WhatsAppIcon className="size-4" />
                     WhatsApp
                   </a>
-                </div>
+                </div> : null}
                 <div className="mt-3 flex flex-wrap items-center gap-4">
-                  <a
+                  {provider.phone ? <a
                     href={whatsappHref(whatsapp)}
                     target="_blank"
                     rel="noreferrer"
@@ -332,22 +326,22 @@ export default function ServiceProviderDetailView({
                   >
                     <WhatsAppIcon className="size-4" />
                     WhatsApp
-                  </a>
+                  </a> : null}
                   <ShareButton title={provider.name} />
                 </div>
               </div>
             </div>
 
-            <div className="mt-8">
+            {sections.length > 0 ? <div className="mt-8">
               <ServiceSectionNav
                 sections={sections}
                 serviceLabel={
                   subcategory.slug === "petrol-pumps" ? "Fuels & Services" : "Services"
                 }
               />
-            </div>
+            </div> : null}
 
-            <section id="overview" className="scroll-mt-16">
+            {(!databaseGym || provider.fullDescription || factItems.length > 0) ? <section id="overview" className="scroll-mt-16">
               <h2 className="text-2xl font-bold text-secondary">
                 {subcategory.slug === "hire-cab" ||
                 subcategory.slug === "event-organizers" ||
@@ -355,40 +349,59 @@ export default function ServiceProviderDetailView({
                   ? `About ${provider.name}`
                   : subcategory.slug === "petrol-pumps"
                     ? "About this Petrol Pump"
+                  : isTelecom
+                    ? "About this business"
                   : "About"}
               </h2>
-              <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
+              <div
+                className={
+                  isTelecom
+                    ? "mt-4 space-y-7"
+                    : "mt-4"
+                }
+              >
                 <ServiceReadMore text={provider.fullDescription} />
                 {factItems.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-3">
-                    {factItems.map((item) => (
-                      <div
-                        key={item.label}
-                        className="rounded-[12px] border border-secondary/10 bg-[#f8f9fa] p-3 transition duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:bg-white hover:shadow-[0_8px_18px_rgba(6,60,56,0.08)]"
-                      >
-                        <p className="text-xs text-secondary/50">{item.label}</p>
-                        <p className="mt-1 text-sm font-semibold text-secondary">{item.value}</p>
-                      </div>
-                    ))}
+                  <div>
+                    {isTelecom ? (
+                      <h3 className="mb-3 text-lg font-bold text-secondary">
+                        Business Information
+                      </h3>
+                    ) : null}
+                    <div
+                      className={`grid grid-cols-2 gap-3 ${
+                        isTelecom ? "lg:grid-cols-3" : ""
+                      }`}
+                    >
+                      {factItems.map((item) => (
+                        <div
+                          key={item.label}
+                          className="rounded-[12px] border border-secondary/10 bg-[#f8f9fa] p-3 transition duration-200 hover:-translate-y-0.5 hover:border-primary/25 hover:bg-white hover:shadow-[0_8px_18px_rgba(6,60,56,0.08)]"
+                        >
+                          <p className="text-xs text-secondary/50">{item.label}</p>
+                          <p className="mt-1 text-sm font-semibold text-secondary">{item.value}</p>
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 ) : null}
               </div>
-            </section>
+            </section> : null}
 
             {isGym ? (
               <GymFeatureSections
-                gymTypes={gymTypes}
                 amenities={gymAmenities}
-                availableToday={Boolean(provider.availableToday || provider.isOpen)}
-                is24x7={Boolean(provider.is24x7)}
-                hasAdvanceBooking={Boolean(provider.hasOffers ?? true)}
               />
-            ) : provider.offeredServices.length > 0 ? (
+            ) : provider.offeredServices.length > 0 ? ( 
               <ServiceServicesSection
                 services={provider.offeredServices}
                 categories={provider.serviceCategories}
                 title={
-                  subcategory.slug === "petrol-pumps" ? "Fuels & Services" : "Services Offered"
+                  subcategory.slug === "petrol-pumps"
+                    ? "Fuels & Services"
+                    : isTelecom
+                      ? "Services"
+                      : "Services Offered"
                 }
                 viewAllLabel={
                   subcategory.slug === "petrol-pumps" ? "View All Fuels & Services →" : undefined
@@ -400,6 +413,10 @@ export default function ServiceProviderDetailView({
                     : undefined
                 }
               />
+            ) : null}
+
+            {provider.plans.length > 0 ? (
+              <ServicePlansSection plans={provider.plans} phone={provider.phone} />
             ) : null}
 
             {provider.serviceAreas.length > 0 ? (
@@ -423,7 +440,7 @@ export default function ServiceProviderDetailView({
               </section>
             ) : null}
 
-            {provider.benefits.length > 0 ? (
+            {!isGym && provider.benefits.length > 0 ? (
               <section className="mt-12">
                 <h2 className="text-2xl font-bold text-secondary">Why Choose Us</h2>
                 <div className="mt-4">
@@ -431,21 +448,6 @@ export default function ServiceProviderDetailView({
                 </div>
               </section>
             ) : null}
-
-            <section className="mt-12">
-              <h2 className="text-2xl font-bold text-secondary">How It Works</h2>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-                {processSteps.map((item) => (
-                  <div
-                    key={item.step}
-                    className="rounded-[12px] border border-secondary/10 bg-[#f8f9fa] p-4"
-                  >
-                    <p className="text-xs font-semibold text-primary">Step {item.step}</p>
-                    <p className="mt-1 text-sm font-semibold text-secondary">{item.title}</p>
-                  </div>
-                ))}
-              </div>
-            </section>
 
             {provider.reviews.length > 0 ? (
               <section id="reviews" className="mt-12 scroll-mt-16">
@@ -503,7 +505,7 @@ export default function ServiceProviderDetailView({
               </section>
             ) : null}
 
-            <section id="location" className="mt-12 scroll-mt-16">
+            {!databaseGym || provider.address || (provider.latitude != null && provider.longitude != null) ? <section id="location" className="mt-12 scroll-mt-16">
               <h2 className="text-2xl font-bold text-secondary">
                 {subcategory.slug === "hire-cab"
                   ? "Pickup Location"
@@ -511,11 +513,11 @@ export default function ServiceProviderDetailView({
                     ? "Gym Location"
                     : "Service Location"}
               </h2>
-              <p className="mt-3 text-sm text-secondary/70">
+              {provider.address ? <p className="mt-3 text-sm text-secondary/70">
                 {provider.hidePublicAddress
                   ? `Serves ${provider.serviceArea}`
                   : provider.address}
-              </p>
+              </p> : null}
               <div className="mt-4 overflow-hidden rounded-[16px] border border-secondary/10">
                 <iframe
                   title={`${provider.name} location`}
@@ -532,15 +534,32 @@ export default function ServiceProviderDetailView({
               >
                 Get Directions
               </a>
-            </section>
+            </section> : null}
+
+            {isTelecom && provider.gallery.length > 1 ? (
+              <section className="mt-12">
+                <h2 className="text-2xl font-bold text-secondary">Photo Gallery</h2>
+                <div className="mt-4">
+                  <ListingGallery
+                    images={provider.gallery}
+                    alt={provider.name}
+                    variant="grid"
+                    seeAllLabel={`View All Photos (${provider.gallery.length}) →`}
+                    lightboxSubtitle={`Photos of ${provider.name}`}
+                  />
+                </div>
+              </section>
+            ) : null}
 
             {provider.relatedServices.length > 0 ? (
               <section className="mt-12">
-                <h2 className="text-2xl font-bold text-secondary">You may also need</h2>
+                <h2 className="text-2xl font-bold text-secondary">
+                  {isTelecom ? "Explore More Local Services" : "You may also need"}
+                </h2>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {provider.relatedServices.map((item) => (
                     <Link
-                      key={item.href}
+                      key={`${item.name}-${item.href}`}
                       href={item.href}
                       className="rounded-full border border-secondary/12 bg-white px-3.5 py-1.5 text-sm font-medium text-secondary hover:border-primary/30 hover:text-primary"
                     >
@@ -559,7 +578,9 @@ export default function ServiceProviderDetailView({
           <section className="mt-14">
             <div className="mb-5 flex items-end justify-between gap-3">
               <h2 className="text-2xl font-bold text-secondary">
-                Similar {subcategory.name} Services in {provider.city}
+                {isTelecom
+                  ? "Related Internet & Telecom Services"
+                  : `Similar ${subcategory.name} Services in ${provider.city}`}
               </h2>
               <Link href={backHref} className="text-sm font-semibold text-primary hover:text-primary-hover">
                 View More →

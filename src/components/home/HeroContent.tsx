@@ -22,7 +22,7 @@ export default function HeroContent({
       ) : null}
       <h1
         id="hero-heading"
-        className="text-[22px] font-bold leading-[1.2] tracking-tight text-secondary sm:text-[26px] md:text-[35px]"
+        className="text-[22px] font-bold leading-[1.2] tracking-tight text-secondary sm:text-[26px] md:text-[30px]"
       >
         {title ?? (
           <>

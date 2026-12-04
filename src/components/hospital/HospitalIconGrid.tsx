@@ -20,6 +20,7 @@ export default function HospitalIconGrid({ items, limit = 12 }: HospitalIconGrid
               <Icon className="size-5" strokeWidth={1.7} />
             </span>
             <p className="text-sm font-medium text-secondary">{item.name}</p>
+            {item.description ? <p className="text-xs leading-5 text-secondary/60">{item.description}</p> : null}
           </div>
         );
       })}

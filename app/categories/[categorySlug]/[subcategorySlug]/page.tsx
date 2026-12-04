@@ -17,6 +17,8 @@ import {
 } from "@/src/lib/catalog";
 import { parseListingSearchParams } from "@/src/lib/listing-query";
 
+export const dynamic = "force-dynamic";
+
 const DEFAULT_BANNER = "/assets/home/hero-chandigarh.jpg";
 
 type SubcategoryPageProps = {
@@ -137,7 +139,11 @@ export default async function SubcategoryPage({
   }
 
   const resolvedSearch = await searchParams;
-  const query = parseListingSearchParams(resolvedSearch);
+  const parsedQuery = parseListingSearchParams(resolvedSearch);
+  const query =
+    subcategory.slug === "internet-telecom-services" && !parsedQuery.sort
+      ? { ...parsedQuery, sort: "recommended" as const }
+      : parsedQuery;
   const listings = await queryListings({
     ...query,
     categorySlug: category.slug,

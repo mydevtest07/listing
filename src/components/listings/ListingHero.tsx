@@ -32,14 +32,14 @@ export default function ListingHero({
           />
         </div>
       </div>
-      <div className="relative z-10 mx-auto -mt-8 w-full max-w-[920px] px-5 sm:-mt-9">
+      {/* <div className="relative z-10 mx-auto -mt-8 w-full max-w-[920px] px-5 sm:-mt-9">
         <ListingSearchBar
           action={searchAction}
           defaultQuery={defaultQuery}
           defaultLocation={defaultLocation}
           queryPlaceholder={queryPlaceholder}
         />
-      </div>
+      </div> */}
     </div>
   );
 }

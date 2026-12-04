@@ -96,7 +96,7 @@ function toSearchParams(query: ListingQuery) {
   if (query.minRating) params.set("rating", String(query.minRating));
   if (query.minBudget) params.set("minBudget", String(query.minBudget));
   if (query.maxBudget) params.set("maxBudget", String(query.maxBudget));
-  if (query.sort && query.sort !== "az") params.set("sort", query.sort);
+  if (query.sort && query.sort !== "recent") params.set("sort", query.sort);
 
   return params;
 }

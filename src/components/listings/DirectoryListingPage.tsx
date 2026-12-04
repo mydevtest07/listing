@@ -4,10 +4,13 @@ import { Suspense } from "react";
 import Breadcrumbs from "@/src/components/catalog/Breadcrumbs";
 import Container from "@/src/components/layout/Container";
 import DirectoryListingCard from "@/src/components/listings/DirectoryListingCard";
+import ListingActiveFilters from "@/src/components/listings/ListingActiveFilters";
 import ListingFilters from "@/src/components/listings/ListingFilters";
 import ListingHero from "@/src/components/listings/ListingHero";
 import ListingPagination from "@/src/components/listings/ListingPagination";
 import ListingSortBar from "@/src/components/listings/ListingSortBar";
+import ResponsiveListingFilters from "@/src/components/listings/ResponsiveListingFilters";
+import { INTERNET_TELECOM_SORT_OPTIONS } from "@/src/data/internet-telecom-listings";
 import { getListingFilterConfig } from "@/src/data/listing-filters";
 import { getProfession } from "@/src/data/professional-services";
 import type { Category, Listing, ListingQuery, ListingQueryResult, Subcategory } from "@/src/types/catalog";
@@ -48,7 +51,9 @@ export default function DirectoryListingPage({
     : `/categories/${category.slug}`;
   const breadcrumbItems = [
     { label: "Home", href: "/" },
-    { label: "Chandigarh", href: "/" },
+    ...(subcategory.slug === "internet-telecom-services"
+      ? []
+      : [{ label: "Chandigarh", href: "/" }]),
     { label: category.name, href: `/categories/${category.slug}` },
     ...(parentSubcategory && !skipParentNav
       ? [{ label: parentSubcategory.name, href: `/categories/${category.slug}/${parentSubcategory.slug}` }]
@@ -100,6 +105,8 @@ export default function DirectoryListingPage({
                                       ? "Search packers & movers..."
                                       : subcategory.slug === "petrol-pumps"
                                         ? "Search petrol pumps, brand, area..."
+                                      : subcategory.slug === "internet-telecom-services"
+                                        ? "Search internet, telecom or service provider"
                                       : getProfession(subcategory.slug)
                                         ? `Search ${getProfession(subcategory.slug)?.name.toLowerCase()}...`
                                       : undefined
@@ -133,10 +140,24 @@ export default function DirectoryListingPage({
         <h1 className="text-[28px] font-bold leading-tight text-secondary">
           {pageTitle}
         </h1>
+        {subcategory.slug === "internet-telecom-services" ? (
+          <>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-secondary/65 sm:text-[15px]">
+              Find internet providers, broadband and fiber services, mobile network services,
+              SIM services, Wi-Fi installation, DTH providers and networking services in
+              Chandigarh.
+            </p>
+            <p className="mt-3 text-sm font-semibold text-primary">120+ Services Found</p>
+          </>
+        ) : null}
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
           <Suspense fallback={<div className="h-[32rem] rounded-[16px] border border-secondary/10 bg-white shadow-[0_8px_24px_rgba(6,60,56,0.08)]" />}>
-            <ListingFilters config={filterConfig} />
+            {subcategory.slug === "internet-telecom-services" ? (
+              <ResponsiveListingFilters config={filterConfig} />
+            ) : (
+              <ListingFilters config={filterConfig} />
+            )}
           </Suspense>
 
           <div className="flex min-h-full flex-col rounded-[16px] border border-secondary/10 bg-white p-4 shadow-[0_8px_24px_rgba(6,60,56,0.08)] sm:p-5">
@@ -144,16 +165,47 @@ export default function DirectoryListingPage({
               <ListingSortBar
                 total={listings.total}
                 noun={subcategory.name}
-                sort={query.sort ?? "az"}
+                sort={
+                  query.sort ??
+                  (subcategory.slug === "internet-telecom-services" ? "recommended" : "recent")
+                }
+                defaultSort={
+                  subcategory.slug === "internet-telecom-services" ? "recommended" : "recent"
+                }
+                options={
+                  subcategory.slug === "internet-telecom-services"
+                    ? INTERNET_TELECOM_SORT_OPTIONS
+                    : undefined
+                }
               />
             </Suspense>
+            {subcategory.slug === "internet-telecom-services" ? (
+              <Suspense>
+                <ListingActiveFilters config={filterConfig} />
+              </Suspense>
+            ) : null}
 
             {listings.items.length === 0 ? (
-              <p className="rounded-[16px] border border-dashed border-secondary/20 px-6 py-12 text-center text-secondary/70">
-                {subcategory.slug === "petrol-pumps"
-                  ? "No petrol pumps match these filters. Try clearing some filters."
-                  : "No listings match these filters. Try clearing some filters."}
-              </p>
+              subcategory.slug === "internet-telecom-services" ? (
+                <div className="rounded-[16px] border border-dashed border-secondary/20 px-6 py-12 text-center">
+                  <h2 className="text-xl font-bold text-secondary">No services found</h2>
+                  <p className="mt-2 text-sm text-secondary/65">
+                    Try changing your search or filters to find more Internet & Telecom services.
+                  </p>
+                  <Link
+                    href={searchAction}
+                    className="mt-5 inline-flex h-10 items-center justify-center rounded-[9px] bg-primary px-4 text-sm font-semibold text-white hover:bg-primary-hover"
+                  >
+                    Clear All Filters
+                  </Link>
+                </div>
+              ) : (
+                <p className="rounded-[16px] border border-dashed border-secondary/20 px-6 py-12 text-center text-secondary/70">
+                  {subcategory.slug === "petrol-pumps"
+                    ? "No petrol pumps match these filters. Try clearing some filters."
+                    : "No listings match these filters. Try clearing some filters."}
+                </p>
+              )
             ) : (
               <div className="mb-6 flex flex-col gap-4">
                 {listings.items.map((listing) => (

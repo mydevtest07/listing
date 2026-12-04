@@ -40,7 +40,9 @@ export default function CategoryDirectory({
   const searchAction = `/categories/${category.slug}`;
   const filterConfig = getCategoryDirectoryFilterConfig(category, allListings);
   const bannerSrc =
-    category.subcategories.find((item) => item.bannerSrc)?.bannerSrc ?? DEFAULT_BANNER;
+    category.imageSrc ??
+    category.subcategories.find((item) => item.bannerSrc)?.bannerSrc ??
+    DEFAULT_BANNER;
 
   return (
     <div className="w-full bg-white pb-12">

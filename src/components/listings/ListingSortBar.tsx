@@ -8,16 +8,24 @@ type ListingSortBarProps = {
   total: number;
   noun: string;
   sort?: ListingSort;
+  defaultSort?: ListingSort;
+  options?: readonly { id: ListingSort; label: string }[];
 };
 
-export default function ListingSortBar({ total, noun, sort = "az" }: ListingSortBarProps) {
+export default function ListingSortBar({
+  total,
+  noun,
+  sort = "recent",
+  defaultSort = "recent",
+  options = SORT_OPTIONS,
+}: ListingSortBarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const setSort = (value: ListingSort) => {
     const params = new URLSearchParams(searchParams.toString());
-    if (value === "az") {
+    if (value === defaultSort) {
       params.delete("sort");
     } else {
       params.set("sort", value);
@@ -41,7 +49,7 @@ export default function ListingSortBar({ total, noun, sort = "az" }: ListingSort
             aria-label="Sort listings"
             className="h-10 appearance-none rounded-[10px] border border-secondary/15 bg-white py-2 pl-3 pr-9 font-medium text-secondary outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
-            {SORT_OPTIONS.map((option) => (
+            {options.map((option) => (
               <option key={option.id} value={option.id}>
                 {option.label}
               </option>

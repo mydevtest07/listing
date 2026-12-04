@@ -1,6 +1,7 @@
 import { HOME_APPLIANCE_LISTINGS } from "@/src/data/home-appliance-listings";
 import { BANK_LISTINGS } from "@/src/data/bank-listings";
 import { EDUCATION_LISTINGS } from "@/src/data/education-listings";
+import { INTERNET_TELECOM_LISTINGS } from "@/src/data/internet-telecom-listings";
 import { PETROL_PUMP_LISTINGS } from "@/src/data/petrol-pump-listings";
 import { PROFESSIONAL_LISTINGS } from "@/src/data/professional-listings";
 import { REAL_ESTATE_LISTINGS } from "@/src/data/real-estate-listings";
@@ -122,7 +123,16 @@ export const CATEGORIES: Category[] = [
           { id: "sub-visa-consultants", slug: "visa-consultants", name: "Visa Consultants", icon: "cab-services", accent: "#0ea5e9", bannerSrc: "/assets/home/hero-professional.png", parentSlug: "professional-services", landingOrder: 11 },
         ],
       },
-      { id: "sub-cab-services", slug: "cab-services", name: "Hire Cabs", icon: "cab-services", accent: "#ca8a04", landingPreview: true, landingOrder: 7, bannerSrc: "/assets/home/popular/cab.jpg" },
+      {
+        id: "sub-internet-telecom-services",
+        slug: "internet-telecom-services",
+        name: "Internet & Telecom",
+        icon: "telecom-internet",
+        accent: "#0baca1",
+        bannerSrc: "/assets/home/hero-professional.png",
+        landingPreview: true,
+        landingOrder: 7,
+      },
     ],
   },
   {
@@ -201,7 +211,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 2.1,
     timing: "5:00 AM - 9:00 PM",
     aarti: "7:00 PM",
-    templeType: "iskcon",
+    templeType: "iskcon-temple",
     deity: "krishna",
   },
   {
@@ -217,7 +227,7 @@ const TEMPLE_RECORDS: Array<
     donateUrl: "https://www.mansadevi.org.in/portal/online-donation",
     timing: "Summer: 4:00 AM - 10:00 PM | Winter: 5:00 AM - 9:00 PM",
     aarti: "Summer: 7:00 PM - 7:30 PM | Winter: 6:00 PM - 6:30 PM",
-    templeType: "devi-temple",
+    templeType: "pilgrimage-temple",
     deity: "devi",
     tags: ["Darshan", "Aarti", "Online Donation", "Online Prasad"],
   },
@@ -233,7 +243,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 1.8,
     timing: "5:00 AM - 9:00 PM",
     aarti: "7:00 PM",
-    templeType: "shiva-temple",
+    templeType: "hindu-temple",
     deity: "shiva",
   },
   {
@@ -248,7 +258,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 3.2,
     timing: "5:30 AM - 8:30 PM",
     aarti: "6:45 PM",
-    templeType: "shiva-temple",
+    templeType: "hindu-temple",
     deity: "shiva",
   },
   {
@@ -263,7 +273,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 2.8,
     timing: "5:00 AM - 9:00 PM",
     aarti: "7:15 PM",
-    templeType: "hanuman-temple",
+    templeType: "community-temple",
     deity: "hanuman",
   },
   {
@@ -278,7 +288,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 4.9,
     timing: "4:30 AM - 9:30 PM",
     aarti: "7:00 PM",
-    templeType: "devi-temple",
+    templeType: "hill-temple",
     deity: "devi",
   },
   {
@@ -310,6 +320,7 @@ const TEMPLE_RECORDS: Array<
     aarti: "7:00 PM",
     templeType: "hindu-temple",
     deity: "rama",
+    deities: ["rama", "sita-rama"],
   },
   {
     name: "Shri Ganesha Temple",
@@ -338,7 +349,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 4.2,
     timing: "5:00 AM - 9:00 PM",
     aarti: "6:40 PM",
-    templeType: "shiva-temple",
+    templeType: "ancient-heritage-temple",
     deity: "shiva",
   },
   {
@@ -354,7 +365,7 @@ const TEMPLE_RECORDS: Array<
     timing: "5:00 AM - 9:00 PM",
     aarti: "7:00 PM",
     templeType: "hindu-temple",
-    deity: "krishna",
+    deity: "radha-krishna",
   },
   {
     name: "Sankat Mochan Hanuman Mandir",
@@ -368,7 +379,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 2.6,
     timing: "5:00 AM - 9:30 PM",
     aarti: "7:20 PM",
-    templeType: "hanuman-temple",
+    templeType: "community-temple",
     deity: "hanuman",
   },
   {
@@ -383,7 +394,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 1.9,
     timing: "5:00 AM - 9:00 PM",
     aarti: "6:55 PM",
-    templeType: "devi-temple",
+    templeType: "hindu-temple",
     deity: "devi",
   },
   {
@@ -398,8 +409,8 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 4.8,
     timing: "5:30 AM - 8:45 PM",
     aarti: "7:05 PM",
-    templeType: "hindu-temple",
-    deity: "krishna",
+    templeType: "temple-complex",
+    deity: "vishnu",
   },
   {
     name: "Sheetla Mata Mandir",
@@ -413,7 +424,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 6.2,
     timing: "5:00 AM - 8:30 PM",
     aarti: "6:30 PM",
-    templeType: "devi-temple",
+    templeType: "community-temple",
     deity: "devi",
   },
   {
@@ -428,8 +439,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 3.9,
     timing: "5:00 AM - 9:00 PM",
     aarti: "7:00 PM",
-    templeType: "hindu-temple",
-    deity: "shiva",
+    templeType: "community-temple",
   },
   {
     name: "Mahadev Temple Sector 32",
@@ -443,7 +453,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 5.4,
     timing: "5:00 AM - 9:00 PM",
     aarti: "7:00 PM",
-    templeType: "shiva-temple",
+    templeType: "hindu-temple",
     deity: "shiva",
   },
   {
@@ -459,7 +469,8 @@ const TEMPLE_RECORDS: Array<
     timing: "5:00 AM - 9:00 PM",
     aarti: "6:45 PM",
     templeType: "hindu-temple",
-    deity: "rama",
+    deity: "lakshmi",
+    deities: ["lakshmi", "vishnu"],
   },
   {
     name: "Balaji Temple",
@@ -473,7 +484,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 7.1,
     timing: "5:30 AM - 8:30 PM",
     aarti: "7:00 PM",
-    templeType: "hindu-temple",
+    templeType: "community-temple",
     deity: "hanuman",
   },
   {
@@ -488,7 +499,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 8.4,
     timing: "6:00 AM - 8:00 PM",
     aarti: "6:20 PM",
-    templeType: "shiva-temple",
+    templeType: "hindu-temple",
     deity: "shiva",
   },
   {
@@ -503,7 +514,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 4.1,
     timing: "4:30 AM - 9:00 PM",
     aarti: "7:00 PM",
-    templeType: "iskcon",
+    templeType: "iskcon-temple",
     deity: "krishna",
   },
   {
@@ -518,7 +529,7 @@ const TEMPLE_RECORDS: Array<
     distanceKm: 11.2,
     timing: "5:00 AM - 8:00 PM",
     aarti: "6:15 PM",
-    templeType: "shiva-temple",
+    templeType: "hindu-temple",
     deity: "shiva",
   },
 ];
@@ -3040,6 +3051,7 @@ export const LISTINGS: Listing[] = [
   ...REAL_ESTATE_LISTINGS,
   ...BANK_LISTINGS,
   ...EDUCATION_LISTINGS,
+  ...INTERNET_TELECOM_LISTINGS,
   ...PETROL_PUMP_LISTINGS,
   ...GYM_LISTINGS,
   ...PACKER_MOVER_LISTINGS,

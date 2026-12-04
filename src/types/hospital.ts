@@ -5,6 +5,7 @@ export type HospitalNamedItem = {
   name: string;
   icon: string;
   description?: string;
+  sortOrder?: number;
 };
 
 export type HospitalDoctorReview = {
@@ -37,12 +38,16 @@ export type HospitalDoctor = {
   name: string;
   qualification?: string;
   speciality?: string;
+  designation?: string;
   experienceYears?: number;
   rating?: number;
   reviewCount?: number;
   availability?: string;
   timing?: string;
   imageSrc?: string;
+  profileUrl?: string;
+  appointmentUrl?: string;
+  sortOrder?: number;
   bio?: string;
   quote?: string;
   slogan?: string;
@@ -87,6 +92,8 @@ export type ResolvedHospitalDetail = Listing & {
   tagline?: string;
   fullDescription: string;
   emergencyPhone?: string;
+  emergencyHours?: string;
+  googleMapsUrl?: string;
   locality?: string;
   pincode?: string;
   establishedYear?: string;

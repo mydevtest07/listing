@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "services", label: "Services" },
+  { id: "plans", label: "Plans & Packages" },
   { id: "areas", label: "Areas Served" },
   { id: "reviews", label: "Reviews" },
   { id: "location", label: "Location" },
@@ -17,9 +18,13 @@ export default function ServiceSectionNav({
   sections: string[];
   serviceLabel?: string;
 }) {
-  const tabs = TABS.filter((tab) => sections.includes(tab.id)).map((tab) =>
-    tab.id === "services" ? { ...tab, label: serviceLabel } : tab,
-  );
+  const sectionKey = sections.join("|");
+  const tabs = useMemo(() => {
+    const enabled = sectionKey.split("|");
+    return TABS.filter((tab) => enabled.includes(tab.id)).map((tab) =>
+      tab.id === "services" ? { ...tab, label: serviceLabel } : tab,
+    );
+  }, [sectionKey, serviceLabel]);
   const [active, setActive] = useState<string>(tabs[0]?.id ?? "overview");
   const [stuck, setStuck] = useState(false);
   const sentinelRef = useRef<HTMLDivElement>(null);
@@ -48,7 +53,7 @@ export default function ServiceSectionNav({
 
     elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, [sections.join("|")]);
+  }, [tabs]);
 
   useEffect(() => {
     const sentinel = sentinelRef.current;
