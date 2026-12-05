@@ -44,6 +44,7 @@ export type ApiListing = {
   status: string;
   is_featured: boolean;
   is_verified?: boolean;
+  show_reviews?: boolean;
   visibility?: string;
   details?: Record<string, unknown> & {
     services?: string[];
@@ -174,6 +175,7 @@ export function mapApiListingToListing(item: ApiListing): Listing {
   if (isGym) tags.push(...gymTypes, ...asStringArray(categoryData.training_options));
   const isHospital = categorySlug === "public-essential-services" && subcategorySlug === "hospitals";
   const isGurudwara = subcategorySlug === "gurudwaras";
+  const isTemple = subcategorySlug === "temples";
   const hospitalData = isHospital ? categoryData : undefined;
   const emergencyAvailability = isHospital ? asText(hospitalData?.emergency_availability) : undefined;
   const openingHours = typeof details.opening_hours === "string" ? details.opening_hours : "";
@@ -272,7 +274,7 @@ export function mapApiListingToListing(item: ApiListing): Listing {
     id: `api-${item.id}`,
     slug: item.slug,
     name: item.name,
-    description: item.description?.trim() || (isHospital || isGurudwara || isGym ? "" : `${item.name} in ${cityName}.`),
+    description: item.description?.trim() || (isHospital || isGurudwara || isGym || isTemple ? "" : `${item.name} in ${cityName}.`),
     address: item.address?.trim() || (isGym ? "" : [item.area?.name, cityName].filter(Boolean).join(", ")),
     city: cityName,
     district: item.district?.name ?? undefined,
@@ -328,6 +330,7 @@ export function mapApiListingToListing(item: ApiListing): Listing {
         ? gurudwaraTypeLabel ?? item.subcategory?.name
         : item.category?.name,
     verified: Boolean(item.is_verified),
+    showReviews: item.show_reviews === true,
     locality: item.area?.name ?? undefined,
     createdAt: item.created_at ?? undefined,
     imageSrc: primaryImage,

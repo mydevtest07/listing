@@ -130,11 +130,26 @@ export default async function ListingDetailPage({ params }: ListingPageProps) {
   const { category, subcategory, parent } = result;
 
   if (category.slug === "religious-places") {
+    const similar = (await getListings({
+      categorySlug,
+      subcategorySlug,
+    })).filter((item) => {
+      if (item.id === listing.id) {
+        return false;
+      }
+      if (listing.id.startsWith("api-") && !item.id.startsWith("api-")) {
+        return false;
+      }
+      return true;
+    });
+    const nearby = similar.filter((item) => !listing.city || item.city === listing.city);
+
     return (
       <TempleDetailView
         listing={resolveListingDetails(listing)}
         category={category}
         subcategory={subcategory}
+        similar={nearby.length ? nearby : similar}
       />
     );
   }

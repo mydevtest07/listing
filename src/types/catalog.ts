@@ -53,6 +53,7 @@ export type Listing = {
   googleMapsUrl?: string;
   hospitalData?: Record<string, unknown>;
   verified?: boolean;
+  showReviews?: boolean;
   categoryLabel?: string;
   gymTypes?: string[];
   gymAmenities?: { id: string; name: string; icon: string }[];

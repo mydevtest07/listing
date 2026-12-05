@@ -7,7 +7,6 @@ import HospitalIconGrid from "@/src/components/hospital/HospitalIconGrid";
 import Container from "@/src/components/layout/Container";
 import DirectoryListingCard from "@/src/components/listings/DirectoryListingCard";
 import ListingGallery from "@/src/components/listings/ListingGallery";
-import ShareButton from "@/src/components/listings/ShareButton";
 import StarRating from "@/src/components/listings/StarRating";
 import ServiceProviderSidebar from "@/src/components/service/ServiceProviderSidebar";
 import ServicePlansSection from "@/src/components/service/ServicePlansSection";
@@ -137,27 +136,21 @@ export default function ServiceProviderDetailView({
       ? { label: "Established", value: provider.establishedYear }
       : null,
     isGym && provider.establishedYear
-      ? { label: "Established Year", value: provider.establishedYear }
+      ? { label: "Established", value: provider.establishedYear }
       : null,
-    isGym && provider.businessType
-      ? { label: "Business Type", value: provider.businessType }
+    isGym && provider.experience
+      ? { label: "Facility", value: provider.experience }
       : null,
-    isGym && provider.categoryLabel
-      ? { label: "Main Category", value: provider.categoryLabel }
+    isGym && provider.teamSize
+      ? { label: "Trainers", value: provider.teamSize }
       : null,
-    isGym ? { label: "Category", value: subcategory.name } : null,
-    isGym && provider.gymTypes?.length
-      ? { label: "Gym Type", value: provider.gymTypes.join(", ") }
+    isGym && provider.timing
+      ? { label: "Timings", value: provider.timing }
       : null,
     isGym && provider.locality
       ? { label: "Area / Sector", value: provider.locality }
       : null,
     isGym && provider.city ? { label: "City", value: provider.city } : null,
-    isGym && provider.state ? { label: "State", value: provider.state } : null,
-    isGym && provider.pincode ? { label: "Pin code", value: provider.pincode } : null,
-    isGym && provider.membershipPrice
-      ? { label: "Membership", value: provider.membershipPrice }
-      : null,
     provider.teamSize ? { label: "Team Size", value: provider.teamSize } : null,
     provider.experience ? { label: "Experience", value: provider.experience } : null,
     provider.jobsCompleted
@@ -182,13 +175,16 @@ export default function ServiceProviderDetailView({
     provider.gymAmenities ??
     provider.serviceCategories.find((group) => group.id === "amenities")?.items ??
     provider.offeredServices.filter((item) =>
-      ["ac", "parking", "locker", "shower", "steam", "24x7"].includes(item.id),
+      ["ac", "parking", "locker", "shower", "steam", "sauna", "towels", "24x7"].includes(item.id),
     );
+  const gymServices = provider.offeredServices.filter(
+    (item) => !["ac", "parking", "locker", "shower", "steam", "sauna", "towels", "24x7"].includes(item.id),
+  );
 
   const sections = [
     !databaseGym || provider.fullDescription || factItems.length > 0 ? "overview" : null,
     isGym
-      ? gymAmenities.length
+      ? gymServices.length || gymAmenities.length
         ? "services"
         : null
       : provider.offeredServices.length
@@ -196,10 +192,12 @@ export default function ServiceProviderDetailView({
         : null,
     provider.serviceAreas.length ? "areas" : null,
     provider.plans.length ? "plans" : null,
-    provider.reviewCount ? "reviews" : null,
-    !databaseGym || provider.address || (provider.latitude != null && provider.longitude != null)
-      ? "location"
-      : null,
+    provider.showReviews === true && (provider.reviewCount || provider.reviews.length) ? "reviews" : null,
+    isGym
+      ? null
+      : !databaseGym || provider.address || (provider.latitude != null && provider.longitude != null)
+        ? "location"
+        : null,
   ].filter((item): item is string => Boolean(item));
 
   return (
@@ -259,11 +257,14 @@ export default function ServiceProviderDetailView({
                   </h1>
                   {provider.verified ? <VerifiedBadge /> : null}
                 </div>
-                {!databaseGym && typeLabel ? (
-                  <p className="mt-2 text-base font-medium text-[#e8893a]">{typeLabel}</p>
+                {!databaseGym || isGym ? (
+                  typeLabel ? <p className="mt-2 text-base font-medium text-[#e8893a]">{typeLabel}</p> : null
+                ) : null}
+                {isGym && provider.tagline ? (
+                  <p className="mt-2 text-sm leading-6 text-secondary/65">{provider.tagline}</p>
                 ) : null}
                 
-                {provider.rating != null ? (
+                {provider.rating != null && provider.showReviews === true ? (
                   <p className="mt-3 flex items-center gap-2 text-base font-semibold text-secondary">
                     {provider.rating.toFixed(1)}
                     <StarRating value={provider.rating} idPrefix={`${provider.id}-hero`} starClassName="size-4" />
@@ -317,8 +318,9 @@ export default function ServiceProviderDetailView({
                     WhatsApp
                   </a>
                 </div> : null}
+                {provider.phone ? (
                 <div className="mt-3 flex flex-wrap items-center gap-4">
-                  {provider.phone ? <a
+                  <a
                     href={whatsappHref(whatsapp)}
                     target="_blank"
                     rel="noreferrer"
@@ -326,9 +328,9 @@ export default function ServiceProviderDetailView({
                   >
                     <WhatsAppIcon className="size-4" />
                     WhatsApp
-                  </a> : null}
-                  <ShareButton title={provider.name} />
+                  </a>
                 </div>
+                ) : null}
               </div>
             </div>
 
@@ -390,6 +392,7 @@ export default function ServiceProviderDetailView({
 
             {isGym ? (
               <GymFeatureSections
+                services={gymServices}
                 amenities={gymAmenities}
               />
             ) : provider.offeredServices.length > 0 ? ( 
@@ -449,7 +452,7 @@ export default function ServiceProviderDetailView({
               </section>
             ) : null}
 
-            {provider.reviews.length > 0 ? (
+            {provider.showReviews === true && provider.reviews.length > 0 ? (
               <section id="reviews" className="mt-12 scroll-mt-16">
                 <h2 className="text-2xl font-bold text-secondary">Reviews & Ratings</h2>
                 <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
@@ -505,7 +508,7 @@ export default function ServiceProviderDetailView({
               </section>
             ) : null}
 
-            {!databaseGym || provider.address || (provider.latitude != null && provider.longitude != null) ? <section id="location" className="mt-12 scroll-mt-16">
+            {!isGym && (!databaseGym || provider.address || (provider.latitude != null && provider.longitude != null)) ? <section id="location" className="mt-12 scroll-mt-16">
               <h2 className="text-2xl font-bold text-secondary">
                 {subcategory.slug === "hire-cab"
                   ? "Pickup Location"

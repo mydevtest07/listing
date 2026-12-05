@@ -4,23 +4,25 @@ import Breadcrumbs from "@/src/components/catalog/Breadcrumbs";
 import ContactInfoRow from "@/src/components/catalog/ContactInfoRow";
 import Container from "@/src/components/layout/Container";
 import { listingDeityLabel } from "@/src/data/listing-filters";
+import CategoryListingCard from "@/src/components/catalog/CategoryListingCard";
 import ListingGallery from "@/src/components/listings/ListingGallery";
-import ShareButton from "@/src/components/listings/ShareButton";
 import StarRating from "@/src/components/listings/StarRating";
 import { getSubcategoryHref } from "@/src/lib/catalog";
 import type { ResolvedListingDetail } from "@/src/lib/listing-details";
-import type { Category, Subcategory } from "@/src/types/catalog";
+import type { Category, Listing, Subcategory } from "@/src/types/catalog";
 
 type TempleDetailViewProps = {
   listing: ResolvedListingDetail;
   category: Category;
   subcategory: Subcategory;
+  similar?: Listing[];
 };
 
 export default function TempleDetailView({
   listing,
   category,
   subcategory,
+  similar = [],
 }: TempleDetailViewProps) {
   const deityLabel = listingDeityLabel(listing);
   const mapsHref = listing.googleMapsUrl
@@ -33,9 +35,10 @@ export default function TempleDetailView({
       ? listing.website
       : `https://${listing.website}`
     : "";
-  const donateIsExternal = listing.donateUrl.startsWith("http");
   const maxBucket = Math.max(...listing.ratingBreakdown.map((bucket) => bucket.count), 1);
-  const showReviews = listing.reviews.length > 0 || listing.rating != null || subcategory.slug === "gurudwaras";
+  const showReviews =
+    listing.showReviews === true &&
+    (listing.reviews.length > 0 || listing.rating != null || subcategory.slug === "gurudwaras");
   const backHref = getSubcategoryHref(category.slug, subcategory.slug);
 
   return (
@@ -93,7 +96,7 @@ export default function TempleDetailView({
                   <PinIcon />
                   {listing.address}
                 </p>
-                {listing.rating != null ? (
+                {listing.showReviews === true && listing.rating != null ? (
                   <p className="mt-3 flex items-center gap-2 text-base font-semibold text-secondary">
                     {listing.rating.toFixed(1)}
                     <StarRating
@@ -116,33 +119,6 @@ export default function TempleDetailView({
                 </div>
                 ) : null}
 
-                <div className="mt-5 flex flex-wrap items-center gap-3">
-                  {listing.donateUrl ? (
-                  donateIsExternal ? (
-                    <a
-                      href={listing.donateUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex h-12 items-center justify-center gap-2 rounded-[10px] bg-[#FD7B0A] px-5 text-sm font-semibold text-white hover:bg-[#de7b28]"
-                    >
-                      <DonateIcon />
-                      Donate Now
-                    </a>
-                  ) : (
-                    <Link
-                      href={listing.donateUrl}
-                      className="inline-flex h-12 items-center justify-center gap-2 rounded-[10px] bg-[#FD7B0A] px-5 text-sm font-semibold text-white hover:bg-[#de7b28]"
-                    >
-                      <DonateIcon />
-                      Donate Now
-                    </Link>
-                  )
-                  ) : null}
-                  <ShareButton title={listing.name} />
-                </div>
-                <p className="mt-2 text-xs text-secondary/50">
-                  {supportCopy(subcategory.slug)}
-                </p>
               </div>
             </div>
 
@@ -318,23 +294,29 @@ export default function TempleDetailView({
             </section>
           </aside>
         </div>
+
+        {similar.length > 0 ? (
+          <section className="mt-14">
+            <div className="mb-5 flex items-end justify-between gap-3">
+              <h2 className="text-2xl font-bold text-secondary">
+                {listing.city
+                  ? `See more ${subcategory.name.toLowerCase()} nearby in ${listing.city}`
+                  : `See more ${subcategory.name.toLowerCase()} nearby`}
+              </h2>
+              <Link href={backHref} className="shrink-0 text-sm font-semibold text-primary hover:text-primary-hover">
+                View more →
+              </Link>
+            </div>
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+              {similar.slice(0, 4).map((item) => (
+                <CategoryListingCard key={item.id} listing={item} />
+              ))}
+            </div>
+          </section>
+        ) : null}
       </Container>
     </div>
   );
-}
-
-function supportCopy(subcategorySlug: string) {
-  const copy: Record<string, string> = {
-    temples: "Support temple development and seva.",
-    gurudwaras: "Support gurudwara seva and community langar.",
-    mosques: "Support mosque upkeep and community service.",
-    churches: "Support church community work.",
-    buddhist: "Support this centre and its programmes.",
-    spiritual: "Support this centre and its sessions.",
-    trusts: "Support this trust and its seva work.",
-  };
-
-  return copy[subcategorySlug] ?? "Support this place and its community work.";
 }
 
 function PinIcon({ className = "text-primary" }: { className?: string }) {
@@ -342,18 +324,6 @@ function PinIcon({ className = "text-primary" }: { className?: string }) {
     <svg viewBox="0 0 24 24" className={`size-4 shrink-0 ${className}`} fill="none" aria-hidden="true">
       <path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" stroke="currentColor" strokeWidth="1.8" />
       <circle cx="12" cy="10" r="2.2" stroke="currentColor" strokeWidth="1.8" />
-    </svg>
-  );
-}
-
-function DonateIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-4" fill="none" aria-hidden="true">
-      <path
-        d="M12 20s-6.2-3.8-8.6-7.3C1.6 10 2.8 6.6 6.2 6.6c1.8 0 3 1.1 3.8 2.3.8-1.2 2-2.3 3.8-2.3 3.4 0 4.6 3.4 2.8 6.1C18.2 16.2 12 20 12 20Z"
-        fill="currentColor"
-      />
-      <path d="M16.5 18.5c1.6.4 3.2.2 4.5-.7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   );
 }

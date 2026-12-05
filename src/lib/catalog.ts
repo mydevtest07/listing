@@ -247,7 +247,8 @@ async function loadAllListings(): Promise<Listing[]> {
   const inactive = await loadInactiveSubcategorySlugs();
   const isVisible = (listing: Listing) =>
     !isInactiveSubcategory(listing.subcategorySlug, inactive) &&
-    (listing.subcategorySlug !== "gym" || listing.id.startsWith("api-"));
+    (listing.subcategorySlug !== "gym" || listing.id.startsWith("api-")) &&
+    (listing.subcategorySlug !== "temples" || listing.id.startsWith("api-"));
   const activeCategorySlugs = new Set((await getCategories()).map((category) => category.slug));
 
   try {

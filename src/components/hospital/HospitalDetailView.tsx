@@ -10,7 +10,6 @@ import HospitalSectionNav from "@/src/components/hospital/HospitalSectionNav";
 import HospitalSidebar from "@/src/components/hospital/HospitalSidebar";
 import Container from "@/src/components/layout/Container";
 import ListingGallery from "@/src/components/listings/ListingGallery";
-import ShareButton from "@/src/components/listings/ShareButton";
 import StarRating from "@/src/components/listings/StarRating";
 import { getSubcategoryHref } from "@/src/lib/catalog";
 import type { Category, Listing, Subcategory } from "@/src/types/catalog";
@@ -61,7 +60,7 @@ export default function HospitalDetailView({
     hospital.treatments.length ? "treatments" : null,
     hospital.facilities.length ? "facilities" : null,
     hospital.weeklyTimings.length || hospital.serviceTimings.length ? "timings" : null,
-    hospital.reviews.length ? "reviews" : null,
+    hospital.showReviews === true && hospital.reviews.length ? "reviews" : null,
     hasMapLocation || hospital.address ? "location" : null,
     hospital.branches.length ? "branches" : null,
   ].filter((item): item is string => Boolean(item));
@@ -116,7 +115,7 @@ export default function HospitalDetailView({
                 {hospital.categoryLabel ? (
                   <p className="mt-2 text-base font-medium text-[#e8893a]">{hospital.categoryLabel}</p>
                 ) : null}
-                {hospital.rating != null && hospital.reviewCount != null ? (
+                {hospital.rating != null && hospital.reviewCount != null && hospital.showReviews === true ? (
                   <p className="mt-3 flex items-center gap-2 text-base font-semibold text-secondary">
                     {hospital.rating.toFixed(1)}
                     <StarRating value={hospital.rating} idPrefix={`${hospital.id}-hero`} starClassName="size-4" />
@@ -141,9 +140,6 @@ export default function HospitalDetailView({
                     ))}
                   </div>
                 ) : null}
-                <div className="mt-5">
-                  <ShareButton title={hospital.name} />
-                </div>
               </div>
             </div>
 
@@ -309,7 +305,7 @@ export default function HospitalDetailView({
               </section>
             ) : null}
 
-            {hospital.reviews.length > 0 ? (
+            {hospital.showReviews === true && hospital.reviews.length > 0 ? (
               <section id="reviews" className="mt-12 scroll-mt-16">
                 <h2 className="text-2xl font-bold text-secondary">Reviews & Ratings</h2>
                 <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">

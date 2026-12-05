@@ -76,11 +76,21 @@ const GYM_CATALOG: ServiceNamedItem[] = [
   { id: "strength", name: "Strength Training", icon: "shield", description: "Weights and strength zone" },
   { id: "home", name: "Home Workout", icon: "building", description: "Home workout guidance" },
   { id: "weight-loss", name: "Weight Loss", icon: "clipboard", description: "Weight loss programmes" },
+  { id: "bhangra", name: "Bhangra Classes", icon: "activity", description: "Group bhangra sessions in Chandigarh" },
+  { id: "spinning", name: "Spinning Classes", icon: "zap", description: "Dedicated spinning studio" },
+  { id: "bollywood", name: "Bollywood Dance", icon: "sparkles", description: "Dance fitness classes" },
+  { id: "aerobics", name: "Aerobics", icon: "heart", description: "Aerobics classes for all levels" },
+  { id: "salsa", name: "Salsa / Bachata", icon: "sparkles", description: "Weekend salsa and bachata sessions" },
+  { id: "spa", name: "Spa & Sports Massage", icon: "heart", description: "Recovery spa and sports massage" },
+  { id: "sauna", name: "Sauna", icon: "coffee", description: "Sauna for post-workout recovery" },
+  { id: "nutrition", name: "Nutrition Consultation", icon: "clipboard", description: "In-house nutrition specialist" },
+  { id: "physio", name: "Physiotherapy", icon: "shield", description: "On-site physiotherapist support" },
   { id: "ac", name: "AC", icon: "sparkles", description: "Air-conditioned floor" },
-  { id: "parking", name: "Parking", icon: "car", description: "Parking available" },
+  { id: "parking", name: "Parking", icon: "car", description: "Covered CCTV parking and valet" },
   { id: "locker", name: "Locker", icon: "shield", description: "Secure lockers" },
   { id: "shower", name: "Shower", icon: "droplet", description: "Shower facilities" },
   { id: "steam", name: "Steam", icon: "coffee", description: "Steam room access" },
+  { id: "towels", name: "Towels", icon: "sparkles", description: "Complimentary towels" },
   { id: "24x7", name: "24x7", icon: "scan", description: "24x7 access" },
 ];
 
@@ -96,9 +106,18 @@ const GYM_TYPE_IDS = new Set([
   "strength",
   "home",
   "weight-loss",
+  "bhangra",
+  "spinning",
+  "bollywood",
+  "aerobics",
+  "salsa",
+  "spa",
+  "sauna",
+  "nutrition",
+  "physio",
 ]);
 
-const GYM_AMENITY_IDS = new Set(["ac", "parking", "locker", "shower", "steam", "24x7"]);
+const GYM_AMENITY_IDS = new Set(["ac", "parking", "locker", "shower", "steam", "sauna", "towels", "24x7"]);
 
 const REAL_ESTATE_CATALOG: ServiceNamedItem[] = [
   { id: "buy", name: "Buy", icon: "building", description: "Property purchase assistance" },
@@ -339,9 +358,60 @@ type ProviderExtra = Partial<
     | "faqs"
     | "reviews"
   >
->;
+> & {
+  phone?: string;
+  address?: string;
+  timing?: string;
+};
 
 const PROVIDER_EXTRAS: Record<string, ProviderExtra> = {
+  "body-zone-fitness-spa": {
+    tagline: "Premium gym & spa in Sector 9C, Chandigarh since 2003",
+    fullDescription:
+      "Bodyzone Fitness & Spa is a premium gym in Sector 9C, Chandigarh, open since 2003. Across 14,000 sq ft it offers certified trainers, group classes, spa recovery, sauna and steam — with the motto “positive vibes only”.\n\nFormerly Ozone Fitness, it is known for personal training, high hygiene, zero-impact treadmills, a spinning studio, and complimentary recovery amenities for members.",
+    website: "https://www.bodyzonegym.in/",
+    phone: "1800-911-6669",
+    address: "S.C.O. 180-187, Second Floor, Madhya Marg, Sector 9 C, Chandigarh, 160009",
+    locality: "Sector 9C",
+    pincode: "160009",
+    establishedYear: "2003",
+    teamSize: "15+ certified trainers",
+    experience: "14,000 sq ft",
+    timing: "Mon–Sat 6:00 AM – 10:00 PM · Sunday 6:00 AM – 2:00 PM",
+    weeklyTimings: [
+      { day: "Monday", hours: "6:00 AM - 10:00 PM" },
+      { day: "Tuesday", hours: "6:00 AM - 10:00 PM" },
+      { day: "Wednesday", hours: "6:00 AM - 10:00 PM" },
+      { day: "Thursday", hours: "6:00 AM - 10:00 PM" },
+      { day: "Friday", hours: "6:00 AM - 10:00 PM" },
+      { day: "Saturday", hours: "6:00 AM - 10:00 PM" },
+      { day: "Sunday", hours: "6:00 AM - 2:00 PM" },
+    ],
+    offeredServices: GYM_CATALOG.filter((item) =>
+      ["gym", "strength", "pt", "yoga", "bhangra", "spinning", "bollywood", "aerobics", "salsa", "spa", "nutrition", "weight-loss"].includes(item.id),
+    ),
+    serviceCategories: [
+      {
+        id: "gym-type",
+        name: "Services",
+        items: GYM_CATALOG.filter((item) =>
+          ["gym", "strength", "pt", "yoga", "bhangra", "spinning", "bollywood", "aerobics", "salsa", "spa", "nutrition", "weight-loss"].includes(item.id),
+        ),
+      },
+      {
+        id: "amenities",
+        name: "Amenities",
+        items: GYM_CATALOG.filter((item) =>
+          ["parking", "locker", "shower", "steam", "sauna", "towels"].includes(item.id),
+        ),
+      },
+    ],
+    gallery: [
+      "/assets/categories/gym/bodyzone.webp",
+      "/assets/categories/gym/bodyzone-2.webp",
+    ],
+    hidePublicAddress: false,
+  },
   "amit-plumbing-services": {
     tagline: "Professional Plumbing Solutions for Homes & Businesses",
     fullDescription:
@@ -1404,11 +1474,15 @@ function emergencyCopy(listing: Listing) {
 
 function galleryFor(listing: Listing, extraGallery?: string[]) {
   if (listing.id.startsWith("api-")) {
-    return listing.gallery?.length
+    const existing = listing.gallery?.length
       ? listing.gallery
       : listing.imageSrc
         ? [listing.imageSrc]
         : [];
+    if (existing.length >= 2 || !extraGallery?.length) {
+      return existing;
+    }
+    return [...existing, ...extraGallery.filter((src) => !existing.includes(src))];
   }
 
   if (listing.gallery?.length) {
@@ -2062,7 +2136,7 @@ function defaultPetrolAreas(listing: Listing) {
 
 export function resolveServiceProviderDetails(listing: Listing): ResolvedServiceProvider {
   const databaseGym = listing.subcategorySlug === "gym" && listing.id.startsWith("api-");
-  const extra: ProviderExtra = databaseGym ? {} : PROVIDER_EXTRAS[listing.slug] ?? {};
+  const extra: ProviderExtra = PROVIDER_EXTRAS[listing.slug] ?? {};
   const providerType = listing.providerType ?? "individual";
   const offeredServices = (
     extra.offeredServices ?? servicesFromTags(listing, !databaseGym)
@@ -2086,8 +2160,11 @@ export function resolveServiceProviderDetails(listing: Listing): ResolvedService
 
   return {
     ...listing,
+    phone: listing.phone || extra.phone || "",
+    address: listing.address || extra.address || "",
+    timing: extra.timing ?? listing.timing,
     providerType,
-    gallery: galleryFor(listing, extra.gallery),
+    gallery: extra.gallery?.length ? extra.gallery : galleryFor(listing, extra.gallery),
     tagline: extra.tagline ?? listing.description,
     fullDescription:
       extra.fullDescription ??
@@ -2159,10 +2236,15 @@ export function resolveServiceProviderDetails(listing: Listing): ResolvedService
       listing.subcategorySlug === "internet-telecom-services"
         ? false
         : providerType === "individual"),
-    reviews: databaseGym ? listing.reviews ?? [] : extra.reviews ?? listing.reviews ?? defaultReviews(listing),
+    reviews:
+      listing.showReviews !== true
+        ? []
+        : databaseGym
+          ? listing.reviews ?? []
+          : extra.reviews ?? listing.reviews ?? defaultReviews(listing),
     ratingBreakdown: databaseGym ? listing.ratingBreakdown ?? [] : listing.ratingBreakdown ?? ratingBreakdown(listing),
     faqs: databaseGym ? [] : extra.faqs ?? defaultFaqs(listing.name, listing, emergencyService),
-    relatedServices: databaseGym ? [] : extra.relatedServices ?? relatedServicesFor(listing),
+    relatedServices: extra.relatedServices ?? (databaseGym ? [] : relatedServicesFor(listing)),
   };
 }
 

@@ -9,7 +9,7 @@ export default function ServiceReadMore({ text }: { text: string }) {
 
   return (
     <div>
-      <p className="text-sm leading-7 text-secondary/70">{shown}</p>
+      <p className="whitespace-pre-line text-sm leading-7 text-secondary/70">{shown}</p>
       {long ? (
         <button
           type="button"

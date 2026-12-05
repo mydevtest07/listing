@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import ShareButton from "@/src/components/listings/ShareButton";
 
 export default function ListingGallery({
   images,
@@ -139,27 +138,24 @@ export default function ListingGallery({
           ) : null}
         </div>
 
-        <div className="mt-4 flex items-end justify-between gap-4">
-          <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
-            {images.map((src, imageIndex) => {
-              const selected = imageIndex === index;
-              return (
-                <button
-                  key={`${src}-${imageIndex}`}
-                  type="button"
-                  onClick={() => showImage(imageIndex)}
-                  aria-label={`Show photo ${imageIndex + 1}`}
-                  aria-current={selected}
-                  className={`relative h-14 w-[76px] shrink-0 overflow-hidden rounded-[8px] border-2 transition duration-200 ${
-                    selected ? "border-primary" : "border-transparent opacity-75 hover:opacity-100"
-                  }`}
-                >
-                  <Image src={src} alt="" fill sizes="76px" className="object-cover" />
-                </button>
-              );
-            })}
-          </div>
-          <ShareButton title={alt} variant="stacked" />
+        <div className="mt-4 flex min-w-0 gap-2 overflow-x-auto pb-1">
+          {images.map((src, imageIndex) => {
+            const selected = imageIndex === index;
+            return (
+              <button
+                key={`${src}-${imageIndex}`}
+                type="button"
+                onClick={() => showImage(imageIndex)}
+                aria-label={`Show photo ${imageIndex + 1}`}
+                aria-current={selected}
+                className={`relative h-14 w-[76px] shrink-0 overflow-hidden rounded-[8px] border-2 transition duration-200 ${
+                  selected ? "border-primary" : "border-transparent opacity-75 hover:opacity-100"
+                }`}
+              >
+                <Image src={src} alt="" fill sizes="76px" className="object-cover" />
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
